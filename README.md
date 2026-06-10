@@ -1,7 +1,5 @@
 # FYP-PROJECT-HUNARLINK
 
-Based on your uploaded presentation, **HunarLink** can be described as:
-
 ### Project Description
 
 **HunarLink** is a community-based skill exchange and credit-powered service platform that enables individuals to request and provide services without relying solely on cash transactions. The platform connects students, freelancers, technicians, tutors, and community members through a structured ecosystem featuring service requests, bidding, community credits, ratings, and transaction tracking.
