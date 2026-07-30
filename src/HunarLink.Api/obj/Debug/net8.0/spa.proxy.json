@@ -1,0 +1,10 @@
+{
+"SpaProxyServer": {
+"ServerUrl": "http://localhost:5173",
+"RedirectUrl": "",
+"LaunchCommand": "npm run dev",
+"WorkingDirectory": "C:\\Users\\saad.ali\\Downloads\\HunarLink\\HunarLink\\src\\HunarLink.Api\\..\\..\\frontend\\",
+"MaxTimeoutInSeconds": "120",
+"KeepRunning": "false"
+}
+}

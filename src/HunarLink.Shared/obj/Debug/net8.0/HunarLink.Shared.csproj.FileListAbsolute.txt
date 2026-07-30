@@ -1,0 +1,17 @@
+C:\Users\saad.ali\Downloads\HunarLink-fixed\HunarLink\src\HunarLink.Shared\bin\Debug\net8.0\HunarLink.Shared.deps.json
+C:\Users\saad.ali\Downloads\HunarLink-fixed\HunarLink\src\HunarLink.Shared\bin\Debug\net8.0\HunarLink.Shared.dll
+C:\Users\saad.ali\Downloads\HunarLink-fixed\HunarLink\src\HunarLink.Shared\bin\Debug\net8.0\HunarLink.Shared.pdb
+C:\Users\saad.ali\Downloads\HunarLink-fixed\HunarLink\src\HunarLink.Shared\obj\Debug\net8.0\HunarLink.Shared.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\saad.ali\Downloads\HunarLink-fixed\HunarLink\src\HunarLink.Shared\obj\Debug\net8.0\HunarLink.Shared.AssemblyInfoInputs.cache
+C:\Users\saad.ali\Downloads\HunarLink-fixed\HunarLink\src\HunarLink.Shared\obj\Debug\net8.0\HunarLink.Shared.AssemblyInfo.cs
+C:\Users\saad.ali\Downloads\HunarLink-fixed\HunarLink\src\HunarLink.Shared\obj\Debug\net8.0\HunarLink.Shared.csproj.CoreCompileInputs.cache
+C:\Users\saad.ali\Downloads\HunarLink-fixed\HunarLink\src\HunarLink.Shared\obj\Debug\net8.0\HunarLink.Shared.dll
+C:\Users\saad.ali\Downloads\HunarLink-fixed\HunarLink\src\HunarLink.Shared\obj\Debug\net8.0\refint\HunarLink.Shared.dll
+C:\Users\saad.ali\Downloads\HunarLink-fixed\HunarLink\src\HunarLink.Shared\obj\Debug\net8.0\HunarLink.Shared.pdb
+C:\Users\saad.ali\Downloads\HunarLink-fixed\HunarLink\src\HunarLink.Shared\obj\Debug\net8.0\ref\HunarLink.Shared.dll
+C:\Users\saad.ali\AppData\Local\Temp\hlbuild\HunarLink.Shared.deps.json
+C:\Users\saad.ali\AppData\Local\Temp\hlbuild\HunarLink.Shared.dll
+C:\Users\saad.ali\AppData\Local\Temp\hlbuild\HunarLink.Shared.pdb
+C:\Users\saad.ali\AppData\Local\Temp\hlbuild2\HunarLink.Shared.deps.json
+C:\Users\saad.ali\AppData\Local\Temp\hlbuild2\HunarLink.Shared.dll
+C:\Users\saad.ali\AppData\Local\Temp\hlbuild2\HunarLink.Shared.pdb
