@@ -28,6 +28,7 @@ HunarLink/
 
 ✅ Landing, Register, OTP Verify, Login — full auth flow, end to end
 ✅ Forgot Password, Dashboard, Explore — full stack (API + React), end to end
+✅ Post Request, View Bids / Request detail (with assign workflow) — full stack, end to end
 ⬜ Everything else in the SRS — see CLAUDE.md's "Current status" section
 
 > ⚠️ Dashboard/Explore added a `CreditBudget` column to `ServiceRequests` —
