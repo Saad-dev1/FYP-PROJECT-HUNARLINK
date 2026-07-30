@@ -1,0 +1,64 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.9.34728.123
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{FA2BEB61-0DAF-46CE-ACA3-6EAE87672FFE}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{57812766-D55C-4C05-A51F-A2DC19FCB0E6}"
+EndProject
+Project("{9A19103F-16F2-4668-BE54-9A1E7A4F7556}") = "HunarLink.Domain", "src\HunarLink.Domain\HunarLink.Domain.csproj", "{B9BD080B-9BC4-42B5-8962-2DD7DED155ED}"
+EndProject
+Project("{9A19103F-16F2-4668-BE54-9A1E7A4F7556}") = "HunarLink.Application", "src\HunarLink.Application\HunarLink.Application.csproj", "{E1A2360F-B561-4C3B-8D5B-3B88E2A3F331}"
+EndProject
+Project("{9A19103F-16F2-4668-BE54-9A1E7A4F7556}") = "HunarLink.Infrastructure", "src\HunarLink.Infrastructure\HunarLink.Infrastructure.csproj", "{065290D7-ABDC-4A96-81B8-3D51E04CF7F7}"
+EndProject
+Project("{9A19103F-16F2-4668-BE54-9A1E7A4F7556}") = "HunarLink.Shared", "src\HunarLink.Shared\HunarLink.Shared.csproj", "{DB694194-DBCA-4E70-A53F-02C3949E4CBB}"
+EndProject
+Project("{9A19103F-16F2-4668-BE54-9A1E7A4F7556}") = "HunarLink.Api", "src\HunarLink.Api\HunarLink.Api.csproj", "{1E9260DB-5968-466C-85CC-D43DAAB261D7}"
+EndProject
+Project("{9A19103F-16F2-4668-BE54-9A1E7A4F7556}") = "HunarLink.Application.Tests", "tests\HunarLink.Application.Tests\HunarLink.Application.Tests.csproj", "{80418497-5B29-42AB-93EB-97AB338CD885}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{B9BD080B-9BC4-42B5-8962-2DD7DED155ED}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B9BD080B-9BC4-42B5-8962-2DD7DED155ED}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B9BD080B-9BC4-42B5-8962-2DD7DED155ED}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B9BD080B-9BC4-42B5-8962-2DD7DED155ED}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E1A2360F-B561-4C3B-8D5B-3B88E2A3F331}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E1A2360F-B561-4C3B-8D5B-3B88E2A3F331}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E1A2360F-B561-4C3B-8D5B-3B88E2A3F331}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E1A2360F-B561-4C3B-8D5B-3B88E2A3F331}.Release|Any CPU.Build.0 = Release|Any CPU
+		{065290D7-ABDC-4A96-81B8-3D51E04CF7F7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{065290D7-ABDC-4A96-81B8-3D51E04CF7F7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{065290D7-ABDC-4A96-81B8-3D51E04CF7F7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{065290D7-ABDC-4A96-81B8-3D51E04CF7F7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DB694194-DBCA-4E70-A53F-02C3949E4CBB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DB694194-DBCA-4E70-A53F-02C3949E4CBB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DB694194-DBCA-4E70-A53F-02C3949E4CBB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DB694194-DBCA-4E70-A53F-02C3949E4CBB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1E9260DB-5968-466C-85CC-D43DAAB261D7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1E9260DB-5968-466C-85CC-D43DAAB261D7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1E9260DB-5968-466C-85CC-D43DAAB261D7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1E9260DB-5968-466C-85CC-D43DAAB261D7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{80418497-5B29-42AB-93EB-97AB338CD885}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{80418497-5B29-42AB-93EB-97AB338CD885}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{80418497-5B29-42AB-93EB-97AB338CD885}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{80418497-5B29-42AB-93EB-97AB338CD885}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{B9BD080B-9BC4-42B5-8962-2DD7DED155ED} = {FA2BEB61-0DAF-46CE-ACA3-6EAE87672FFE}
+		{E1A2360F-B561-4C3B-8D5B-3B88E2A3F331} = {FA2BEB61-0DAF-46CE-ACA3-6EAE87672FFE}
+		{065290D7-ABDC-4A96-81B8-3D51E04CF7F7} = {FA2BEB61-0DAF-46CE-ACA3-6EAE87672FFE}
+		{DB694194-DBCA-4E70-A53F-02C3949E4CBB} = {FA2BEB61-0DAF-46CE-ACA3-6EAE87672FFE}
+		{1E9260DB-5968-466C-85CC-D43DAAB261D7} = {FA2BEB61-0DAF-46CE-ACA3-6EAE87672FFE}
+		{80418497-5B29-42AB-93EB-97AB338CD885} = {57812766-D55C-4C05-A51F-A2DC19FCB0E6}
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,45 @@
+.coin {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--gold-700);
+}
+
+.disc {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, var(--gold-500), var(--gold-600) 55%, var(--gold-700) 100%);
+  box-shadow: 0 0 0 1.5px var(--gold-100), 0 1px 2px rgba(143, 93, 16, 0.35);
+  flex-shrink: 0;
+}
+
+.lg {
+  font-size: 26px;
+}
+
+.lg .disc {
+  width: 22px;
+  height: 22px;
+}
+
+.xl {
+  font-size: 38px;
+}
+
+.xl .disc {
+  width: 30px;
+  height: 30px;
+  box-shadow: 0 0 0 2px var(--gold-100), 0 2px 5px rgba(143, 93, 16, 0.4);
+}
+
+.onDark {
+  color: var(--gold-500);
+}
+
+.onDark .disc {
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.18), 0 1px 2px rgba(0, 0, 0, 0.35);
+}

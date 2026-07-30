@@ -1,0 +1,85 @@
+.fieldRow {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+@media (min-width: 480px) {
+  .fieldRow {
+    flex-direction: row;
+    gap: 14px;
+  }
+
+  .fieldRow > * {
+    flex: 1;
+  }
+}
+
+.passwordField {
+  position: relative;
+}
+
+.showToggle {
+  position: absolute;
+  right: 13px;
+  top: 33px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--indigo-600);
+  background: none;
+  border: none;
+  padding: 4px;
+}
+
+.roleField {
+  margin-bottom: 20px;
+}
+
+.roleLabel {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-700);
+  margin-bottom: 6px;
+}
+
+.roleRow {
+  display: flex;
+  gap: 10px;
+}
+
+.roleCard,
+.roleCardSelected {
+  flex: 1;
+  text-align: left;
+  border-radius: var(--r-md);
+  border: 1px solid var(--ink-150);
+  background: #fff;
+  padding: 12px 14px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.roleCard h3,
+.roleCardSelected h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-900);
+  margin: 0 0 2px;
+}
+
+.roleCard p,
+.roleCardSelected p {
+  font-size: 12px;
+  color: var(--ink-500);
+  margin: 0;
+}
+
+.roleCardSelected {
+  border-color: var(--indigo-500);
+  background: var(--indigo-50);
+  box-shadow: var(--shadow-focus);
+}
+
+.roleCardSelected h3 {
+  color: var(--indigo-700);
+}

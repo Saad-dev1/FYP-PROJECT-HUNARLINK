@@ -1,0 +1,45 @@
+.wrap {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--ink-100);
+}
+
+.card {
+  background: #fff;
+  border: 1px solid var(--ink-150);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
+  padding: 32px;
+  max-width: 420px;
+  text-align: center;
+}
+
+.card h1 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  margin-bottom: 12px;
+}
+
+.card p {
+  font-size: 14.5px;
+  color: var(--ink-700);
+  line-height: 1.6;
+  margin-bottom: 20px;
+}
+
+.card button {
+  background: var(--indigo-600);
+  color: #fff;
+  border: none;
+  border-radius: var(--r-md);
+  padding: 11px 18px;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.card button:hover {
+  background: var(--indigo-700);
+}

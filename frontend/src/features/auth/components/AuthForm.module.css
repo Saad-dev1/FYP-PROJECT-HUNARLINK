@@ -1,0 +1,43 @@
+.title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 26px;
+  line-height: 1.15;
+  color: var(--ink-950);
+  margin-bottom: 6px;
+}
+
+.subtitle {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: var(--ink-700);
+  margin-bottom: 24px;
+}
+
+.formError {
+  background: var(--red-100);
+  color: var(--red-700);
+  border: 1px solid rgba(196, 66, 58, 0.25);
+  border-radius: var(--r-md);
+  padding: 11px 14px;
+  font-size: 13.5px;
+  margin-bottom: 18px;
+}
+
+.link {
+  font-size: 13px;
+  color: var(--indigo-600);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.footerText {
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--ink-500);
+  margin-top: 18px;
+}

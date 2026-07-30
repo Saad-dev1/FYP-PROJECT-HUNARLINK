@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>HunarLink.Api</RootNamespace>
+    <UserSecretsId>c1d9f2a0-6b3e-4a1a-9d3a-hunarlink-api</UserSecretsId>
+
+    <!-- SPA proxy config (no .esproj needed). SpaProxy reads these two
+         properties directly off this project and, when you F5 the Api
+         project alone, launches SpaProxyLaunchCommand as a child process
+         and transparently proxies any non-API request to it — same
+         behavior as before, just without the JavaScript SDK project type. -->
+    <SpaRoot>..\..\frontend\</SpaRoot>
+    <SpaProxyServerUrl>http://localhost:5173</SpaProxyServerUrl>
+    <SpaProxyLaunchCommand>npm run dev</SpaProxyLaunchCommand>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.8" />
+	  <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.8" />
+	  <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.8" />
+	  <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.8"/>
+	  <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="8.0.8"/>
+    <PackageReference Include="Microsoft.AspNetCore.SpaProxy" Version="8.0.8" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\HunarLink.Application\HunarLink.Application.csproj" />
+    <ProjectReference Include="..\HunarLink.Infrastructure\HunarLink.Infrastructure.csproj" />
+    <ProjectReference Include="..\HunarLink.Shared\HunarLink.Shared.csproj" />
+  </ItemGroup>
+
+</Project>

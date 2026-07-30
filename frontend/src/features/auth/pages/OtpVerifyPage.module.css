@@ -1,0 +1,43 @@
+.digitRow {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.digitInput {
+  width: 56px;
+  height: 60px;
+  text-align: center;
+  font-size: 22px;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  border: 1px solid var(--ink-150);
+  border-radius: var(--r-md);
+  background: #fff;
+  color: var(--ink-900);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.digitInput:focus {
+  border-color: var(--indigo-500);
+  box-shadow: var(--shadow-focus);
+}
+
+.resendRow {
+  font-size: 13.5px;
+  color: var(--ink-700);
+  margin-bottom: 24px;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  color: var(--ink-900);
+}
+
+.resendInfo {
+  font-size: 12.5px;
+  color: var(--green-700);
+  margin-top: -14px;
+  margin-bottom: 18px;
+}
