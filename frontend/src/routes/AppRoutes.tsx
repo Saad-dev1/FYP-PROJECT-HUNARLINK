@@ -6,6 +6,8 @@ import { OtpVerifyPage } from "../features/auth/pages/OtpVerifyPage";
 import { ForgotPasswordPage } from "../features/forgotPassword/pages/ForgotPasswordPage";
 import { DashboardPage } from "../features/dashboard/pages/DashboardPage";
 import { ExplorePage } from "../features/explore/pages/ExplorePage";
+import { PostRequestPage } from "../features/requests/pages/PostRequestPage";
+import { RequestBidsPage } from "../features/requests/pages/RequestBidsPage";
 import { PlaceholderDashboard } from "../pages/PlaceholderDashboard";
 import { ProtectedRoute } from "./ProtectedRoute";
 
@@ -40,6 +42,26 @@ export function AppRoutes() {
         element={
           <ProtectedRoute>
             <ExplorePage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Post Request (FR-3). Declared before the dynamic ":id" route so
+          "new" is never mistaken for a request id. */}
+      <Route
+        path="/requests/new"
+        element={
+          <ProtectedRoute>
+            <PostRequestPage />
+          </ProtectedRoute>
+        }
+      />
+      {/* View Bids / Request detail (FR-4). */}
+      <Route
+        path="/requests/:id"
+        element={
+          <ProtectedRoute>
+            <RequestBidsPage />
           </ProtectedRoute>
         }
       />

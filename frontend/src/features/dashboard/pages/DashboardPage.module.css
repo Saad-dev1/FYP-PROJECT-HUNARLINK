@@ -148,7 +148,20 @@
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 14px 4px;
+  padding: 14px 8px;
+  margin: 0 -4px;
+  border-radius: var(--r-md);
+  text-decoration: none;
+  color: inherit;
+  transition: background 0.12s ease;
+}
+
+a.requestRow:hover {
+  background: var(--ink-50);
+}
+
+a.requestRow:hover .requestTitle {
+  color: var(--indigo-700);
 }
 
 .requestInfo {

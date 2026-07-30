@@ -2,6 +2,7 @@ using FluentValidation;
 using HunarLink.Application.Features.Auth.Services;
 using HunarLink.Application.Features.Dashboard.Services;
 using HunarLink.Application.Features.Explore.Services;
+using HunarLink.Application.Features.Requests.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace HunarLink.Application;
@@ -15,6 +16,7 @@ public static class DependencyInjection
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<IExploreService, ExploreService>();
+        services.AddScoped<IRequestService, RequestService>();
 
         return services;
     }

@@ -31,4 +31,26 @@ public class RatingRepository : IRatingRepository
 
         return (scores.Average(), scores.Count);
     }
+
+    public async Task<IReadOnlyDictionary<Guid, (double Average, int Count)>> GetReceivedSummariesAsync(
+        IReadOnlyCollection<Guid> userIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (userIds.Count == 0)
+        {
+            return new Dictionary<Guid, (double, int)>();
+        }
+
+        // One grouped query for every provider on the screen. Users with no
+        // ratings simply don't appear in the result; the caller treats a miss
+        // as "unrated" (null average) rather than a real 0.0.
+        var grouped = await _dbContext.Ratings
+            .AsNoTracking()
+            .Where(r => userIds.Contains(r.RateeId))
+            .GroupBy(r => r.RateeId)
+            .Select(g => new { RateeId = g.Key, Average = g.Average(r => (double)r.Score), Count = g.Count() })
+            .ToListAsync(cancellationToken);
+
+        return grouped.ToDictionary(x => x.RateeId, x => (x.Average, x.Count));
+    }
 }

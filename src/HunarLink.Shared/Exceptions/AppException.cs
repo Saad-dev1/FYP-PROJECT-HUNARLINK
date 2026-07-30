@@ -36,3 +36,9 @@ public class ConflictAppException : AppException
     public ConflictAppException(string message)
         : base(message, HttpStatusCode.Conflict) { }
 }
+
+public class ForbiddenAppException : AppException
+{
+    public ForbiddenAppException(string message = "You don't have access to this resource.")
+        : base(message, HttpStatusCode.Forbidden) { }
+}

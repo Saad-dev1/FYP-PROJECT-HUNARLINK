@@ -23,4 +23,9 @@ public class ActivityLogRepository : IActivityLogRepository
             .Take(take)
             .ToListAsync(cancellationToken);
     }
+
+    public void Add(ActivityLog log)
+    {
+        _dbContext.ActivityLogs.Add(log);
+    }
 }

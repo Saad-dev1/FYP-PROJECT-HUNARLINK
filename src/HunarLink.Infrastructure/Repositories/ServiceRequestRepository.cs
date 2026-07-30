@@ -102,4 +102,61 @@ public class ServiceRequestRepository : IServiceRequestRepository
             .OrderByDescending(r => r.CreatedAtUtc)
             .ToListAsync(cancellationToken);
     }
+
+    public async Task AddAsync(ServiceRequest request, CancellationToken cancellationToken = default)
+    {
+        await _dbContext.ServiceRequests.AddAsync(request, cancellationToken);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<ServiceRequest?> GetDetailAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.ServiceRequests
+            .AsNoTracking()
+            .Include(r => r.Category)
+            .Include(r => r.Location)
+            .Include(r => r.Bids)
+                .ThenInclude(b => b.Provider)
+            .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+    }
+
+    public async Task<ServiceRequest?> GetForAssignmentAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        // Tracked (no AsNoTracking): the assignment workflow mutates this
+        // request and its bids, then commits them via SaveChangesAsync.
+        return await _dbContext.ServiceRequests
+            .Include(r => r.Bids)
+                .ThenInclude(b => b.Provider)
+            .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, int>> CountCompletedJobsForProvidersAsync(
+        IReadOnlyCollection<Guid> providerIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (providerIds.Count == 0)
+        {
+            return new Dictionary<Guid, int>();
+        }
+
+        // A "completed job" for a provider = a Completed request whose assigned
+        // bid is theirs. Joining request→assigned bid keeps this to one query.
+        return await _dbContext.ServiceRequests
+            .AsNoTracking()
+            .Where(r => r.Status == ServiceRequestStatus.Completed && r.AssignedBidId != null)
+            .Join(
+                _dbContext.Bids.AsNoTracking(),
+                r => r.AssignedBidId,
+                b => b.Id,
+                (r, b) => b.ProviderId)
+            .Where(providerId => providerIds.Contains(providerId))
+            .GroupBy(providerId => providerId)
+            .Select(g => new { ProviderId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.ProviderId, x => x.Count, cancellationToken);
+    }
+
+    public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        await _dbContext.SaveChangesAsync(cancellationToken);
+    }
 }

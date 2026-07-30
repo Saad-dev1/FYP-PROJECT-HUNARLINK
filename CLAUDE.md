@@ -224,13 +224,39 @@ categories, locations, three demo accounts, plus demo requests/bids/
 transactions/ratings/activity so Dashboard and Explore have real data. Every
 step is idempotent and guarded, safe on every startup.
 
-**Not started:** Post Request, Bidding, Wallet, Ratings, Admin panel, Hunar
-Bot. `/admin` is still the `PlaceholderDashboard` so an Admin login lands
-somewhere real.
+Also done, full-stack (API + React), end to end:
+- **Post Request** (`/requests/new`, FR-3, wireframe w-post) —
+  `GET /api/requests/form-options` (predefined categories + areas) and
+  `POST /api/requests` (creates an Open `ServiceRequest` for the caller; title/
+  area/category/budget validated by `CreateRequestValidator`). Two-column form
+  + tips card + escrow banner, matching the wireframe. Sidebar "Post request"
+  is now wired.
+- **View Bids / Request detail** (`/requests/:id`, FR-4, wireframe w-bids) —
+  `GET /api/requests/{id}` returns the request plus every bid, each carrying a
+  provider reputation summary (avg rating, rating count, completed-job count)
+  and a computed "Best value" flag (lowest open ask). Visible to the owner and
+  to any provider who bid; anyone else gets 403. `POST /api/requests/{id}/assign`
+  runs the assignment workflow (UC-6): request → Assigned, chosen bid →
+  Accepted, the rest → Rejected, **and the bid's credits are debited from the
+  requester's wallet as one atomic `Spend` `CreditTransaction`** (FR-7 —
+  "credits held, not spent, until assign") with a balance guard and an activity
+  entry for both parties. Owner-only, Open-only. Dashboard active-request rows
+  now link here. All of `RequestService` is unit-tested
+  (`tests/.../Features/Requests/RequestServiceTests.cs`).
 
-**Next screen to build:** natural order per the SRS's FR priority and the
-wireframe numbering is Post Request (FR-3) then Bidding (FR-4). Confirm with
-the user before assuming.
+No schema change was needed for either module — they reuse the existing
+`ServiceRequest`/`Bid`/`Wallet`/`CreditTransaction`/`ActivityLog` tables and
+the `AssignedBidId` column, so there's **no new migration** to apply.
+
+**Not started:** Place Bid (the provider-side `w-placebid` screen — Explore's
+"Place bid" is still intentionally disabled), Wallet screen, Ratings, Admin
+panel, Hunar Bot, Provider Profile, My Jobs, Job Tracking. `/admin` is still
+the `PlaceholderDashboard` so an Admin login lands somewhere real.
+
+**Next screen to build:** Place Bid (FR-4, provider side) is the natural
+follow-on — it's what lets providers create the bids the new View Bids screen
+assigns; today those bids come only from `DbSeeder`. Confirm with the user
+before assuming.
 
 ## Conventions
 

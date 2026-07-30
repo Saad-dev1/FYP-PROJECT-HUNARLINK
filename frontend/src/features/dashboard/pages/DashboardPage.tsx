@@ -125,7 +125,7 @@ export function DashboardPage() {
                   return (
                     <div key={request.id}>
                       {index > 0 && <hr className={styles.divider} />}
-                      <div className={styles.requestRow}>
+                      <Link to={`/requests/${request.id}`} className={styles.requestRow}>
                         <div className={styles.requestInfo}>
                           <h3 className={styles.requestTitle}>{request.title}</h3>
                           <p className={styles.requestMeta}>
@@ -136,7 +136,7 @@ export function DashboardPage() {
                           <Coin value={request.creditBudget} />
                           <StatusPill tone={status.tone}>{status.label}</StatusPill>
                         </div>
-                      </div>
+                      </Link>
                     </div>
                   );
                 })}

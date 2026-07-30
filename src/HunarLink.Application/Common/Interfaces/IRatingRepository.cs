@@ -9,4 +9,13 @@ public interface IRatingRepository
     /// than a misleading 0.0.
     /// </summary>
     Task<(double? Average, int Count)> GetReceivedSummaryAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Received-rating summaries for several users at once, keyed by user id —
+    /// used to decorate every bid on the Request Detail screen without a query
+    /// per provider. Users with no ratings are absent from the map.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, (double Average, int Count)>> GetReceivedSummariesAsync(
+        IReadOnlyCollection<Guid> userIds,
+        CancellationToken cancellationToken = default);
 }

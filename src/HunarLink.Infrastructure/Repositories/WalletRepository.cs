@@ -32,4 +32,15 @@ public class WalletRepository : IWalletRepository
             .Take(take)
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<Wallet?> GetTrackedByUserIdAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Wallets
+            .FirstOrDefaultAsync(w => w.UserId == userId, cancellationToken);
+    }
+
+    public void AddTransaction(CreditTransaction transaction)
+    {
+        _dbContext.CreditTransactions.Add(transaction);
+    }
 }

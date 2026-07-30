@@ -38,4 +38,32 @@ public interface IServiceRequestRepository
         string? search,
         Guid excludeRequesterId,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Persists a newly posted request (FR-3) and saves immediately.</summary>
+    Task AddAsync(ServiceRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// A single request with its Category, Location and Bids (each with its
+    /// Provider) loaded, for the Request Detail &amp; Bids screen. Read-only.
+    /// </summary>
+    Task<ServiceRequest?> GetDetailAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// A single request with its Bids loaded and change-tracking on, so the
+    /// assignment workflow can mutate the request and its bids in one unit of
+    /// work. Null when the request doesn't exist.
+    /// </summary>
+    Task<ServiceRequest?> GetForAssignmentAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// How many jobs each of the given providers has completed (their assigned
+    /// bid on a Completed request), keyed by provider id. Providers with none
+    /// are simply absent from the map. Powers the reputation line on each bid.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, int>> CountCompletedJobsForProvidersAsync(
+        IReadOnlyCollection<Guid> providerIds,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Commits pending changes tracked on the shared context (used by the assignment workflow).</summary>
+    Task SaveChangesAsync(CancellationToken cancellationToken = default);
 }
