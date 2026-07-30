@@ -256,6 +256,143 @@ public class RequestServiceTests
         _serviceRequestRepository.Verify(r => r.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    // ---------- GetBidContextAsync ----------
+
+    [Fact]
+    public async Task GetBidContextAsync_WhenMissing_ThrowsNotFound()
+    {
+        _serviceRequestRepository
+            .Setup(r => r.GetDetailAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((ServiceRequest?)null);
+
+        var act = () => _sut.GetBidContextAsync(Guid.NewGuid(), Guid.NewGuid());
+
+        await act.Should().ThrowAsync<NotFoundAppException>();
+    }
+
+    [Fact]
+    public async Task GetBidContextAsync_ForEligibleProvider_CanBidWithStandingAndCurrentBids()
+    {
+        var request = OpenRequestWithBids(out _, out _);
+        var providerId = Guid.NewGuid();
+        _serviceRequestRepository
+            .Setup(r => r.GetDetailAsync(request.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(request);
+        _ratingRepository
+            .Setup(r => r.GetReceivedSummaryAsync(providerId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((4.75, 8));
+        _serviceRequestRepository
+            .Setup(r => r.CountCompletedJobsForProvidersAsync(It.IsAny<IReadOnlyCollection<Guid>>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new Dictionary<Guid, int> { [providerId] = 22 });
+        _walletRepository
+            .Setup(w => w.GetBalanceAsync(providerId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(240m);
+
+        var result = await _sut.GetBidContextAsync(request.Id, providerId);
+
+        result.CanBid.Should().BeTrue();
+        result.IsOwner.Should().BeFalse();
+        result.AlreadyBid.Should().BeFalse();
+        // Competing amounts, ascending — the "Current bids" hint.
+        result.CurrentBids.Should().Equal(40m, 55m);
+        result.Standing.Rating.Should().Be(4.8); // rounded to 1 dp
+        result.Standing.RatingCount.Should().Be(8);
+        result.Standing.CompletedJobs.Should().Be(22);
+        result.Standing.Balance.Should().Be(240m);
+    }
+
+    [Fact]
+    public async Task GetBidContextAsync_ForOwner_CanBidFalse()
+    {
+        var request = OpenRequestWithBids(out _, out _);
+        _serviceRequestRepository
+            .Setup(r => r.GetDetailAsync(request.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(request);
+
+        var result = await _sut.GetBidContextAsync(request.Id, request.RequesterId);
+
+        result.IsOwner.Should().BeTrue();
+        result.CanBid.Should().BeFalse();
+    }
+
+    // ---------- PlaceBidAsync ----------
+
+    [Fact]
+    public async Task PlaceBidAsync_HappyPath_PersistsSubmittedBidAndLogsBothParties()
+    {
+        var request = OpenRequestWithBids(out _, out _);
+        var providerId = Guid.NewGuid();
+        _serviceRequestRepository
+            .Setup(r => r.GetDetailAsync(request.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(request);
+        _serviceRequestRepository
+            .Setup(r => r.ProviderHasBidAsync(request.Id, providerId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        var result = await _sut.PlaceBidAsync(request.Id, providerId, new PlaceBidDto { CreditAmount = 45m, Message = "  Available this weekend.  " });
+
+        result.Status.Should().Be("Submitted");
+        result.CreditAmount.Should().Be(45m);
+        _serviceRequestRepository.Verify(r => r.AddBidAsync(
+            It.Is<Bid>(b =>
+                b.ServiceRequestId == request.Id &&
+                b.ProviderId == providerId &&
+                b.CreditAmount == 45m &&
+                b.Message == "Available this weekend." &&
+                b.Status == BidStatus.Submitted),
+            It.IsAny<CancellationToken>()), Times.Once);
+        // One entry for the provider, one for the requester.
+        _activityLogRepository.Verify(a => a.Add(It.Is<ActivityLog>(l => l.UserId == providerId)), Times.Once);
+        _activityLogRepository.Verify(a => a.Add(It.Is<ActivityLog>(l => l.UserId == request.RequesterId)), Times.Once);
+    }
+
+    [Fact]
+    public async Task PlaceBidAsync_OnOwnRequest_ThrowsForbidden()
+    {
+        var request = OpenRequestWithBids(out _, out _);
+        _serviceRequestRepository
+            .Setup(r => r.GetDetailAsync(request.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(request);
+
+        var act = () => _sut.PlaceBidAsync(request.Id, request.RequesterId, new PlaceBidDto { CreditAmount = 45m });
+
+        await act.Should().ThrowAsync<ForbiddenAppException>();
+        _serviceRequestRepository.Verify(r => r.AddBidAsync(It.IsAny<Bid>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task PlaceBidAsync_WhenRequestNotOpen_ThrowsConflict()
+    {
+        var request = OpenRequestWithBids(out _, out _);
+        request.Status = ServiceRequestStatus.Assigned;
+        _serviceRequestRepository
+            .Setup(r => r.GetDetailAsync(request.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(request);
+
+        var act = () => _sut.PlaceBidAsync(request.Id, Guid.NewGuid(), new PlaceBidDto { CreditAmount = 45m });
+
+        await act.Should().ThrowAsync<ConflictAppException>();
+        _serviceRequestRepository.Verify(r => r.AddBidAsync(It.IsAny<Bid>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task PlaceBidAsync_WhenProviderAlreadyBid_ThrowsConflict()
+    {
+        var request = OpenRequestWithBids(out _, out _);
+        var providerId = Guid.NewGuid();
+        _serviceRequestRepository
+            .Setup(r => r.GetDetailAsync(request.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(request);
+        _serviceRequestRepository
+            .Setup(r => r.ProviderHasBidAsync(request.Id, providerId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        var act = () => _sut.PlaceBidAsync(request.Id, providerId, new PlaceBidDto { CreditAmount = 45m });
+
+        await act.Should().ThrowAsync<ConflictAppException>();
+        _serviceRequestRepository.Verify(r => r.AddBidAsync(It.IsAny<Bid>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     /// <summary>An Open request owned by a fresh requester with two submitted bids (40 and 55 credits).</summary>
     private static ServiceRequest OpenRequestWithBids(out Bid cheaper, out Bid dearer)
     {

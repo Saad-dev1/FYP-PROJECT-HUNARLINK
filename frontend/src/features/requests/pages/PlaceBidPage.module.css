@@ -1,0 +1,299 @@
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 22px;
+  align-items: start;
+}
+
+@media (min-width: 1040px) {
+  .grid {
+    /* Bid form on the left, "your standing" on the right — the w-placebid layout. */
+    grid-template-columns: 1fr 300px;
+  }
+}
+
+/* ---------- bid form ---------- */
+.card {
+  background: #fff;
+  border: 1px solid var(--ink-150);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-xs);
+}
+
+.formCard {
+  background: #fff;
+  border: 1px solid var(--ink-150);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-xs);
+  padding: 22px;
+  min-width: 0;
+}
+
+/* Request being bid on — a quiet inset card at the top of the form. */
+.summaryCard {
+  background: var(--ink-50);
+  border: 1px solid var(--ink-150);
+  border-radius: var(--r-md);
+  padding: 14px 16px;
+  margin-bottom: 20px;
+}
+
+.summaryTitle {
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--ink-950);
+  margin: 0 0 2px;
+}
+
+.summaryMeta {
+  font-size: 12.5px;
+  color: var(--ink-500);
+  margin: 0;
+}
+
+.field {
+  margin-bottom: 20px;
+}
+
+.label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-700);
+  margin-bottom: 6px;
+}
+
+.optional {
+  font-weight: 500;
+  color: var(--ink-400);
+}
+
+.amountInput {
+  width: 100%;
+  max-width: 200px;
+  border: 1px solid var(--ink-150);
+  background: #fff;
+  border-radius: var(--r-md);
+  padding: 11px 13px;
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink-900);
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.amountInput:focus {
+  border-color: var(--indigo-500);
+  box-shadow: var(--shadow-focus);
+}
+
+.textarea {
+  width: 100%;
+  border: 1px solid var(--ink-150);
+  background: #fff;
+  border-radius: var(--r-md);
+  padding: 11px 13px;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  color: var(--ink-900);
+  outline: none;
+  resize: vertical;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.textarea:focus {
+  border-color: var(--indigo-500);
+  box-shadow: var(--shadow-focus);
+}
+
+.helpText {
+  font-size: 12px;
+  color: var(--ink-500);
+  line-height: 1.5;
+  margin: 8px 0 0;
+}
+
+.errorText {
+  font-size: 12px;
+  color: var(--red-700);
+  margin: 6px 0 0;
+}
+
+.formError {
+  background: var(--red-100);
+  border: 1px solid rgba(196, 66, 58, 0.25);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+  color: var(--red-700);
+  font-size: 13.5px;
+  margin-bottom: 18px;
+}
+
+/* ---------- "your standing" aside ---------- */
+.standingCard {
+  background: #fff;
+  border: 1px solid var(--ink-150);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-xs);
+  padding: 20px;
+  align-self: start;
+}
+
+.standingTitle {
+  font-family: var(--font-ui);
+  font-weight: 600;
+  font-size: 15px;
+  color: var(--ink-900);
+  margin: 0 0 14px;
+}
+
+.standingList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.standingRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.standingLabel {
+  font-size: 13px;
+  color: var(--ink-500);
+}
+
+.standingValue {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-900);
+}
+
+.rating {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold-600);
+}
+
+.divider {
+  border: none;
+  border-top: 1px solid var(--ink-150);
+  margin: 16px 0;
+}
+
+.note {
+  font-size: 12px;
+  color: var(--ink-400);
+  line-height: 1.5;
+  margin: 0;
+}
+
+/* ---------- blocked (can't bid) ---------- */
+.blockedCard {
+  background: #fff;
+  border: 1px dashed var(--ink-300);
+  border-radius: var(--r-lg);
+  padding: 40px 24px;
+  text-align: center;
+  max-width: 520px;
+}
+
+.blockedTitle {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink-900);
+  margin: 0 0 6px;
+}
+
+.blockedText {
+  font-size: 13.5px;
+  color: var(--ink-500);
+  line-height: 1.55;
+  margin: 0 0 18px;
+}
+
+.blockedActions {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.linkButton {
+  background: var(--indigo-600);
+  color: #fff;
+  border-radius: var(--r-sm);
+  padding: 9px 18px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.linkButton:hover {
+  background: var(--indigo-700);
+}
+
+/* ---------- error / loading ---------- */
+.errorState {
+  background: var(--red-100);
+  border: 1px solid rgba(196, 66, 58, 0.25);
+  border-radius: var(--r-lg);
+  padding: 20px;
+  color: var(--red-700);
+}
+
+.errorState p {
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+
+.errorActions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.retryButton {
+  background: var(--red-600);
+  color: #fff;
+  border: none;
+  border-radius: var(--r-sm);
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.backLink {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--indigo-600);
+}
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--ink-150);
+  border-color: transparent;
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+  animation: shimmer 1.3s infinite;
+}
+
+@keyframes shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}

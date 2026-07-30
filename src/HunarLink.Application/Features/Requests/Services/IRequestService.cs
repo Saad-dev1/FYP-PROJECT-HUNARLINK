@@ -24,4 +24,20 @@ public interface IRequestService
     /// auditable transaction. Owner-only, and only while the request is Open.
     /// </summary>
     Task<RequestDetailDto> AssignBidAsync(Guid requestId, Guid bidId, Guid currentUserId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The context a provider needs to place a bid (FR-4, UC-5, wireframe
+    /// w-placebid): the request summary, the spread of competing bid amounts,
+    /// and the caller's own standing — plus whether they're actually allowed to
+    /// bid (request Open, not their own, not already bid on).
+    /// </summary>
+    Task<BidContextDto> GetBidContextAsync(Guid requestId, Guid currentUserId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Places a provider's bid on an open request (FR-4, UC-5). Enforces:
+    /// the request exists and is Open, the caller isn't the requester, and they
+    /// haven't already bid (one bid per provider). No credits move here — that
+    /// only happens when the requester assigns the bid (FR-7).
+    /// </summary>
+    Task<PlacedBidDto> PlaceBidAsync(Guid requestId, Guid providerId, PlaceBidDto request, CancellationToken cancellationToken = default);
 }

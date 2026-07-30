@@ -8,6 +8,7 @@ import { DashboardPage } from "../features/dashboard/pages/DashboardPage";
 import { ExplorePage } from "../features/explore/pages/ExplorePage";
 import { PostRequestPage } from "../features/requests/pages/PostRequestPage";
 import { RequestBidsPage } from "../features/requests/pages/RequestBidsPage";
+import { PlaceBidPage } from "../features/requests/pages/PlaceBidPage";
 import { PlaceholderDashboard } from "../pages/PlaceholderDashboard";
 import { ProtectedRoute } from "./ProtectedRoute";
 
@@ -53,6 +54,17 @@ export function AppRoutes() {
         element={
           <ProtectedRoute>
             <PostRequestPage />
+          </ProtectedRoute>
+        }
+      />
+      {/* Place Bid (FR-4, provider side). Declared before the bare ":id" route
+          for clarity — it's a deeper path, so React Router matches it first
+          regardless, but the ordering keeps the bid flow grouped. */}
+      <Route
+        path="/requests/:id/bid"
+        element={
+          <ProtectedRoute>
+            <PlaceBidPage />
           </ProtectedRoute>
         }
       />

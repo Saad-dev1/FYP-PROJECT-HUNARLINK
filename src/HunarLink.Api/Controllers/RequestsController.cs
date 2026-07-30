@@ -16,15 +16,18 @@ public class RequestsController : ControllerBase
     private readonly IRequestService _requestService;
     private readonly IValidator<CreateRequestDto> _createValidator;
     private readonly IValidator<AssignBidRequestDto> _assignValidator;
+    private readonly IValidator<PlaceBidDto> _placeBidValidator;
 
     public RequestsController(
         IRequestService requestService,
         IValidator<CreateRequestDto> createValidator,
-        IValidator<AssignBidRequestDto> assignValidator)
+        IValidator<AssignBidRequestDto> assignValidator,
+        IValidator<PlaceBidDto> placeBidValidator)
     {
         _requestService = requestService;
         _createValidator = createValidator;
         _assignValidator = assignValidator;
+        _placeBidValidator = placeBidValidator;
     }
 
     /// <summary>Category + area options for the Post Request form's dropdowns (SRS 10.2, wireframe w-post).</summary>
@@ -80,5 +83,34 @@ public class RequestsController : ControllerBase
         var result = await _requestService.AssignBidAsync(id, request.BidId, User.GetUserId(), cancellationToken);
 
         return Ok(ApiResponse<RequestDetailDto>.SuccessResponse(result, "Bid assigned. The request is now in progress with your chosen provider."));
+    }
+
+    /// <summary>Context for the Place Bid screen — request summary, competing bids, and the caller's standing (SRS FR-4, UC-5, wireframe w-placebid).</summary>
+    [HttpGet("{id:guid}/bid-context")]
+    [ProducesResponseType(typeof(ApiResponse<BidContextDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetBidContext(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await _requestService.GetBidContextAsync(id, User.GetUserId(), cancellationToken);
+
+        return Ok(ApiResponse<BidContextDto>.SuccessResponse(result));
+    }
+
+    /// <summary>Places a provider's bid on an open request (SRS FR-4, UC-5, wireframe w-placebid). One bid per provider, per request.</summary>
+    [HttpPost("{id:guid}/bids")]
+    [ProducesResponseType(typeof(ApiResponse<PlacedBidDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> PlaceBid(Guid id, [FromBody] PlaceBidDto request, CancellationToken cancellationToken)
+    {
+        await _placeBidValidator.ValidateAndThrowAsync(request, cancellationToken);
+
+        var result = await _requestService.PlaceBidAsync(id, User.GetUserId(), request, cancellationToken);
+
+        return Ok(ApiResponse<PlacedBidDto>.SuccessResponse(result, "Bid submitted. You'll be notified if the requester assigns it to you."));
     }
 }

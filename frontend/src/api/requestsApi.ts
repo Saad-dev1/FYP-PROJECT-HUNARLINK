@@ -1,8 +1,11 @@
 import { httpClient } from "./httpClient";
 import type { ApiResponse } from "../types/auth";
 import type {
+  BidContext,
   CreateRequestInput,
   CreatedRequest,
+  PlaceBidInput,
+  PlacedBid,
   RequestDetail,
   RequestFormOptions,
 } from "../types/requests";
@@ -29,4 +32,16 @@ export async function getRequestDetail(id: string): Promise<RequestDetail> {
 export async function assignBid(requestId: string, bidId: string): Promise<RequestDetail> {
   const response = await httpClient.post<ApiResponse<RequestDetail>>(`/requests/${requestId}/assign`, { bidId });
   return response.data.data as RequestDetail;
+}
+
+/** Loads the context a provider needs to place a bid (FR-4): request summary, competing bids, own standing. */
+export async function getBidContext(requestId: string): Promise<BidContext> {
+  const response = await httpClient.get<ApiResponse<BidContext>>(`/requests/${requestId}/bid-context`);
+  return response.data.data as BidContext;
+}
+
+/** Places a provider's bid on an open request (FR-4). One bid per provider, per request. */
+export async function placeBid(requestId: string, input: PlaceBidInput): Promise<PlacedBid> {
+  const response = await httpClient.post<ApiResponse<PlacedBid>>(`/requests/${requestId}/bids`, input);
+  return response.data.data as PlacedBid;
 }

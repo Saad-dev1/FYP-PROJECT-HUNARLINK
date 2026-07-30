@@ -54,6 +54,42 @@ export interface BidSummary {
   createdAtUtc: string;
 }
 
+/** Body of POST /api/requests/{id}/bids — mirrors PlaceBidDto. */
+export interface PlaceBidInput {
+  creditAmount: number;
+  message?: string | null;
+}
+
+/** Mirrors HunarLink.Application.Features.Requests.DTOs.PlacedBidDto */
+export interface PlacedBid {
+  id: string;
+  creditAmount: number;
+  status: BidStatus;
+}
+
+/** Mirrors HunarLink.Application.Features.Requests.DTOs.ProviderStandingDto */
+export interface ProviderStanding {
+  rating: number | null;
+  ratingCount: number;
+  completedJobs: number;
+  balance: number;
+}
+
+/** Mirrors HunarLink.Application.Features.Requests.DTOs.BidContextDto */
+export interface BidContext {
+  requestId: string;
+  title: string;
+  category: string;
+  area: string;
+  creditBudget: number;
+  status: RequestStatus;
+  isOwner: boolean;
+  alreadyBid: boolean;
+  canBid: boolean;
+  currentBids: number[];
+  standing: ProviderStanding;
+}
+
 /** Mirrors HunarLink.Application.Features.Requests.DTOs.RequestDetailDto */
 export interface RequestDetail {
   id: string;

@@ -155,6 +155,22 @@ public class ServiceRequestRepository : IServiceRequestRepository
             .ToDictionaryAsync(x => x.ProviderId, x => x.Count, cancellationToken);
     }
 
+    public async Task<bool> ProviderHasBidAsync(Guid requestId, Guid providerId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Bids
+            .AsNoTracking()
+            .AnyAsync(b => b.ServiceRequestId == requestId && b.ProviderId == providerId, cancellationToken);
+    }
+
+    public async Task AddBidAsync(Bid bid, CancellationToken cancellationToken = default)
+    {
+        // Any activity staged on the shared context (see PlaceBidAsync) commits
+        // with the bid in this single save, so the offer and its log entries
+        // land together.
+        await _dbContext.Bids.AddAsync(bid, cancellationToken);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         await _dbContext.SaveChangesAsync(cancellationToken);

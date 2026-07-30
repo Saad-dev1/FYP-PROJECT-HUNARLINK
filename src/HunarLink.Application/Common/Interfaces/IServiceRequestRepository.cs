@@ -64,6 +64,16 @@ public interface IServiceRequestRepository
         IReadOnlyCollection<Guid> providerIds,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Whether the given provider has already placed a bid on the request —
+    /// enforces "one bid per provider, per open request" (SRS UC-5) before we
+    /// try to insert and hit the unique index.
+    /// </summary>
+    Task<bool> ProviderHasBidAsync(Guid requestId, Guid providerId, CancellationToken cancellationToken = default);
+
+    /// <summary>Persists a newly placed bid (FR-4) and saves immediately, together with any activity staged alongside it.</summary>
+    Task AddBidAsync(Bid bid, CancellationToken cancellationToken = default);
+
     /// <summary>Commits pending changes tracked on the shared context (used by the assignment workflow).</summary>
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
 }

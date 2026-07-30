@@ -214,6 +214,122 @@ public class RequestService : IRequestService
         return await MapDetailAsync(updated!, isOwner: true, cancellationToken);
     }
 
+    public async Task<BidContextDto> GetBidContextAsync(Guid requestId, Guid currentUserId, CancellationToken cancellationToken = default)
+    {
+        var request = await _serviceRequestRepository.GetDetailAsync(requestId, cancellationToken);
+        if (request is null)
+        {
+            throw new NotFoundAppException("We couldn't find that request.");
+        }
+
+        var isOwner = request.RequesterId == currentUserId;
+        var alreadyBid = request.Bids.Any(b => b.ProviderId == currentUserId);
+        var isOpen = request.Status == ServiceRequestStatus.Open;
+
+        // Only the still-open competing offers, amounts ascending — the "Current
+        // bids: 42 · 48 · 50" hint. Identities stay private to the requester.
+        var currentBids = request.Bids
+            .Where(b => b.Status == BidStatus.Submitted)
+            .OrderBy(b => b.CreditAmount)
+            .Select(b => b.CreditAmount)
+            .ToList();
+
+        var (ratingAverage, ratingCount) = await _ratingRepository.GetReceivedSummaryAsync(currentUserId, cancellationToken);
+        var completedJobs = await _serviceRequestRepository.CountCompletedJobsForProvidersAsync(
+            new[] { currentUserId }, cancellationToken);
+        var balance = await _walletRepository.GetBalanceAsync(currentUserId, cancellationToken);
+
+        return new BidContextDto
+        {
+            RequestId = request.Id,
+            Title = request.Title,
+            Category = request.Category?.Name ?? string.Empty,
+            Area = request.Location?.AreaName ?? string.Empty,
+            CreditBudget = request.CreditBudget,
+            Status = request.Status.ToString(),
+            IsOwner = isOwner,
+            AlreadyBid = alreadyBid,
+            CanBid = isOpen && !isOwner && !alreadyBid,
+            CurrentBids = currentBids,
+            Standing = new ProviderStandingDto
+            {
+                Rating = ratingAverage.HasValue ? Math.Round(ratingAverage.Value, 1) : null,
+                RatingCount = ratingCount,
+                CompletedJobs = completedJobs.TryGetValue(currentUserId, out var jobs) ? jobs : 0,
+                Balance = balance
+            }
+        };
+    }
+
+    public async Task<PlacedBidDto> PlaceBidAsync(Guid requestId, Guid providerId, PlaceBidDto request, CancellationToken cancellationToken = default)
+    {
+        var serviceRequest = await _serviceRequestRepository.GetDetailAsync(requestId, cancellationToken);
+        if (serviceRequest is null)
+        {
+            throw new NotFoundAppException("We couldn't find that request.");
+        }
+
+        if (serviceRequest.RequesterId == providerId)
+        {
+            throw new ForbiddenAppException("You can't bid on your own request.");
+        }
+
+        if (serviceRequest.Status != ServiceRequestStatus.Open)
+        {
+            throw new ConflictAppException("This request is no longer open for bids.");
+        }
+
+        // One bid per provider, per request (SRS UC-5; also a unique index on
+        // Bids). Check first so the provider gets a clear message instead of a
+        // database constraint error.
+        if (await _serviceRequestRepository.ProviderHasBidAsync(requestId, providerId, cancellationToken))
+        {
+            throw new ConflictAppException("You've already placed a bid on this request.");
+        }
+
+        var trimmedMessage = string.IsNullOrWhiteSpace(request.Message) ? null : request.Message.Trim();
+        var now = DateTime.UtcNow;
+
+        var bid = new Bid
+        {
+            ServiceRequestId = requestId,
+            ProviderId = providerId,
+            CreditAmount = request.CreditAmount,
+            Message = trimmedMessage,
+            Status = BidStatus.Submitted
+        };
+
+        // Staged on the same context, then committed together by AddBidAsync's
+        // save — the bid and both activity entries land atomically.
+        _activityLogRepository.Add(new ActivityLog
+        {
+            UserId = providerId,
+            Action = "Bid placed",
+            Details = $"You bid {request.CreditAmount:0.##} credits on \"{serviceRequest.Title}\".",
+            TimestampUtc = now
+        });
+        _activityLogRepository.Add(new ActivityLog
+        {
+            UserId = serviceRequest.RequesterId,
+            Action = "New bid received",
+            Details = $"A provider bid {request.CreditAmount:0.##} credits on \"{serviceRequest.Title}\".",
+            TimestampUtc = now
+        });
+
+        await _serviceRequestRepository.AddBidAsync(bid, cancellationToken);
+
+        _logger.LogInformation(
+            "Provider {ProviderId} placed bid {BidId} ({Amount} credits) on request {RequestId}.",
+            providerId, bid.Id, bid.CreditAmount, requestId);
+
+        return new PlacedBidDto
+        {
+            Id = bid.Id,
+            CreditAmount = bid.CreditAmount,
+            Status = bid.Status.ToString()
+        };
+    }
+
     private async Task<RequestDetailDto> MapDetailAsync(ServiceRequest request, bool isOwner, CancellationToken cancellationToken)
     {
         var providerIds = request.Bids.Select(b => b.ProviderId).Distinct().ToList();

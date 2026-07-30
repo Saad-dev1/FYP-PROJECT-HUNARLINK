@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { AppShell } from "../../../components/layout/AppShell";
 import { Coin } from "../../../components/ui/Coin";
 import { Chip } from "../../../components/ui/Chip";
@@ -173,10 +173,9 @@ export function ExplorePage() {
                 </div>
                 <div className={styles.requestAside}>
                   <Coin value={request.creditBudget} size="lg" />
-                  <button type="button" className={styles.bidButton} disabled title="Bidding opens in a later release">
+                  <Link to={`/requests/${request.id}/bid`} className={styles.bidButton}>
                     Place bid
-                  </button>
-                  <span className={styles.bidSoon}>Bidding soon</span>
+                  </Link>
                 </div>
               </article>
             ))}
