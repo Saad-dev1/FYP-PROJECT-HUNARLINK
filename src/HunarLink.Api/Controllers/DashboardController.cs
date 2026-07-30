@@ -30,3 +30,4 @@ public class DashboardController : ControllerBase
         return Ok(ApiResponse<DashboardResponseDto>.SuccessResponse(result));
     }
 }
+
