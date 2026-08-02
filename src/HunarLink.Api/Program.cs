@@ -27,7 +27,7 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy(FrontendCorsPolicy, policy =>
     {
-        policy.WithOrigins(allowedOrigins)
+        policy.SetIsOriginAllowed(origin => true) // reflects back whatever origin sent the request
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials();
