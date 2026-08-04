@@ -1,3 +1,5 @@
+using HunarLink.Domain.Entities;
+
 namespace HunarLink.Application.Common.Interfaces;
 
 /// <summary>Read access to a user's received ratings (Dashboard rating stat).</summary>
@@ -18,4 +20,11 @@ public interface IRatingRepository
     Task<IReadOnlyDictionary<Guid, (double Average, int Count)>> GetReceivedSummariesAsync(
         IReadOnlyCollection<Guid> userIds,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Individual reviews a user has received, newest first, with the Rater
+    /// loaded — powers the Provider Profile "Reviews" list (FR-9, wireframe
+    /// w-provider).
+    /// </summary>
+    Task<IReadOnlyList<Rating>> GetReceivedRatingsAsync(Guid userId, int take, CancellationToken cancellationToken = default);
 }

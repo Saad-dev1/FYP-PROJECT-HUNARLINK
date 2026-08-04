@@ -138,21 +138,39 @@ public class DbSeeder
             "A few layout bugs on a small business site built with WordPress.",
             100m, ServiceRequestStatus.Open);
 
-        _dbContext.ServiceRequests.AddRange(tap, tutoring, logo, ac, cleaning, website);
+        var heater = CreateRequest(ayesha, categories["Home Repair"], locations["Gulberg"],
+            "Water heater install",
+            "Replace an old geyser with a new 15L unit, already purchased.",
+            75m, ServiceRequestStatus.Completed);
+
+        _dbContext.ServiceRequests.AddRange(tap, tutoring, logo, ac, cleaning, website, heater);
         await _dbContext.SaveChangesAsync();
 
         // ---------- Bids ----------
         var bilalOnTap = CreateBid(tap, bilal, 42m, "Available today, bring my own tools. Can also check the pipe joint underneath.", BidStatus.Accepted);
+        var bilalOnHeater = CreateBid(heater, bilal, 75m, "Done this exact model before, same day install.", BidStatus.Accepted);
         _dbContext.Bids.AddRange(
             bilalOnTap,
             CreateBid(tap, hina, 48m, "Can come by Sunday morning.", BidStatus.Rejected),
             CreateBid(tutoring, bilal, 55m, "5 years of O-level maths tutoring experience.", BidStatus.Submitted),
             CreateBid(tutoring, hina, 50m, "Weekends work for me.", BidStatus.Submitted),
-            CreateBid(ac, bilal, 85m, "Gas refill + full filter clean, same day.", BidStatus.Submitted));
+            CreateBid(ac, bilal, 85m, "Gas refill + full filter clean, same day.", BidStatus.Submitted),
+            bilalOnHeater);
         await _dbContext.SaveChangesAsync();
 
-        // The tap job is In progress, so it has an assigned provider.
+        // The tap job is In progress, so it has an assigned provider; the water
+        // heater job is already Completed, also assigned to Bilal (My Jobs'
+        // "Completed" tab and the Provider Profile "Jobs" stat need at least
+        // one finished job to show real data).
         tap.AssignedBidId = bilalOnTap.Id;
+        heater.AssignedBidId = bilalOnHeater.Id;
+        await _dbContext.SaveChangesAsync();
+
+        // ---------- Skills (FR-2, Provider Profile "Skills" chips) ----------
+        _dbContext.SkillProfiles.AddRange(
+            new SkillProfile { UserId = bilal.Id, CategoryId = categories["Home Repair"].Id, Description = "Plumbing" },
+            new SkillProfile { UserId = bilal.Id, CategoryId = categories["Home Repair"].Id, Description = "Electrical" },
+            new SkillProfile { UserId = bilal.Id, CategoryId = categories["Home Repair"].Id, Description = "Appliance Repair" });
         await _dbContext.SaveChangesAsync();
 
         // ---------- Credit transactions (Ayesha's wallet history → trend) ----------
@@ -169,6 +187,11 @@ public class DbSeeder
         _dbContext.Ratings.AddRange(
             new Rating { ServiceRequestId = tap.Id, RaterId = bilal.Id, RateeId = ayesha.Id, Score = 5, Comment = "Clear brief, quick to confirm." },
             new Rating { ServiceRequestId = tutoring.Id, RaterId = hina.Id, RateeId = ayesha.Id, Score = 4, Comment = "Smooth to work with." });
+        await _dbContext.SaveChangesAsync();
+
+        // ---------- Ratings received by Bilal (Provider Profile reviews list) ----------
+        _dbContext.Ratings.AddRange(
+            new Rating { ServiceRequestId = heater.Id, RaterId = ayesha.Id, RateeId = bilal.Id, Score = 5, Comment = "Fixed our heater same day, very professional." });
         await _dbContext.SaveChangesAsync();
 
         // ---------- Activity feed (Ayesha) ----------

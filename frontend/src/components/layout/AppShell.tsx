@@ -20,7 +20,7 @@ import {
 import styles from "./AppShell.module.css";
 
 /** Which sidebar item is highlighted. Matches the labels below. */
-export type NavKey = "Dashboard" | "Explore" | "Post request";
+export type NavKey = "Dashboard" | "Explore" | "Post request" | "My jobs";
 
 interface AppShellProps {
   active: NavKey;
@@ -53,7 +53,7 @@ export function AppShell({ active, title, subtitle, creditBalance, children }: A
     { label: "Dashboard", icon: <IconGrid />, to: dashboardPathForRole(user?.role ?? "Requester") },
     { label: "Explore", icon: <IconCompass />, to: "/explore" },
     { label: "Post request", icon: <IconPlus />, to: "/requests/new" },
-    { label: "My jobs", icon: <IconBriefcase /> },
+    { label: "My jobs", icon: <IconBriefcase />, to: "/jobs" },
     { label: "Wallet", icon: <IconWallet /> },
     { label: "Notifications", icon: <IconBell /> },
     { label: "Hunar Bot", icon: <IconChat /> },

@@ -1,0 +1,247 @@
+.grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 22px;
+  align-items: start;
+}
+
+@media (min-width: 1040px) {
+  .grid {
+    grid-template-columns: 1fr 260px;
+  }
+}
+
+.mainColumn {
+  min-width: 0;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid var(--ink-150);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-xs);
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+/* ---------- header ---------- */
+.header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--indigo-600);
+  color: #fff;
+  font-weight: 700;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.headerInfo {
+  min-width: 0;
+}
+
+.name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 22px;
+  color: var(--ink-950);
+  margin: 0 0 4px;
+}
+
+.subline {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+  color: var(--ink-500);
+  margin: 0;
+}
+
+.stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+
+.starFilled {
+  color: var(--gold-500);
+}
+
+.starEmpty {
+  color: var(--ink-150);
+}
+
+/* ---------- stat tiles ---------- */
+.statRow {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.statTile {
+  background: var(--ink-50);
+  border: 1px solid var(--ink-150);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+}
+
+.eyebrow {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-500);
+  margin-bottom: 8px;
+}
+
+.statValue {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ink-950);
+}
+
+/* ---------- reviews ---------- */
+.sectionTitle {
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--ink-950);
+  margin: 0 0 16px;
+}
+
+.reviewList {
+  display: flex;
+  flex-direction: column;
+}
+
+.reviewRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 0;
+}
+
+.reviewAvatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--indigo-100);
+  color: var(--indigo-700);
+  font-weight: 700;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+.reviewMain {
+  min-width: 0;
+}
+
+.reviewComment {
+  font-size: 13.5px;
+  color: var(--ink-700);
+  line-height: 1.5;
+  margin: 6px 0;
+}
+
+.reviewMeta {
+  font-size: 12px;
+  color: var(--ink-400);
+  margin: 0;
+}
+
+.divider {
+  border: none;
+  border-top: 1px solid var(--ink-150);
+  margin: 0;
+}
+
+/* ---------- skills ---------- */
+.skillList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.emptyInline {
+  font-size: 13px;
+  color: var(--ink-400);
+  margin: 0;
+}
+
+/* ---------- error / loading ---------- */
+.errorState {
+  background: var(--red-100);
+  border: 1px solid rgba(196, 66, 58, 0.25);
+  border-radius: var(--r-lg);
+  padding: 20px;
+  color: var(--red-700);
+}
+
+.errorState p {
+  margin: 0 0 12px;
+  font-size: 14px;
+}
+
+.errorActions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.retryButton {
+  background: var(--red-600);
+  color: #fff;
+  border: none;
+  border-radius: var(--r-sm);
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.backLink {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--red-700);
+}
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--ink-150);
+  border-color: transparent;
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+  animation: shimmer 1.3s infinite;
+}
+
+@keyframes shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}

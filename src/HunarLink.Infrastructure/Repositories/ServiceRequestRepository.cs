@@ -30,6 +30,7 @@ public class ServiceRequestRepository : IServiceRequestRepository
             .Include(r => r.Category)
             .Include(r => r.Location)
             .Include(r => r.Bids)
+                .ThenInclude(b => b.Provider)
             .Where(IsActive)
             .Where(r => r.RequesterId == requesterId)
             .OrderByDescending(r => r.CreatedAtUtc)
@@ -174,5 +175,63 @@ public class ServiceRequestRepository : IServiceRequestRepository
     public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         await _dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private static readonly Expression<Func<ServiceRequest, bool>> IsActiveAssigned =
+        r => r.Status == ServiceRequestStatus.Assigned || r.Status == ServiceRequestStatus.InProgress;
+
+    public async Task<IReadOnlyList<ServiceRequest>> GetActiveAssignedByProviderAsync(Guid providerId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.ServiceRequests
+            .AsNoTracking()
+            .Include(r => r.Requester)
+            .Include(r => r.Bids)
+            .Where(IsActiveAssigned)
+            .Where(r => r.Bids.Any(b => b.Id == r.AssignedBidId && b.ProviderId == providerId))
+            .OrderByDescending(r => r.CreatedAtUtc)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<Bid>> GetSubmittedBidsForProviderAsync(Guid providerId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Bids
+            .AsNoTracking()
+            .Include(b => b.ServiceRequest)
+                .ThenInclude(r => r!.Requester)
+            .Where(b => b.ProviderId == providerId && b.Status == BidStatus.Submitted)
+            .OrderByDescending(b => b.CreatedAtUtc)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<ServiceRequest>> GetCompletedByProviderAsync(Guid providerId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.ServiceRequests
+            .AsNoTracking()
+            .Include(r => r.Requester)
+            .Include(r => r.Bids)
+            .Where(r => r.Status == ServiceRequestStatus.Completed)
+            .Where(r => r.Bids.Any(b => b.Id == r.AssignedBidId && b.ProviderId == providerId))
+            .OrderByDescending(r => r.CreatedAtUtc)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<ServiceRequest>> GetCompletedByRequesterAsync(Guid requesterId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.ServiceRequests
+            .AsNoTracking()
+            .Include(r => r.Bids)
+                .ThenInclude(b => b.Provider)
+            .Where(r => r.Status == ServiceRequestStatus.Completed && r.RequesterId == requesterId)
+            .OrderByDescending(r => r.CreatedAtUtc)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<Bid?> GetBidForWithdrawAsync(Guid bidId, CancellationToken cancellationToken = default)
+    {
+        // Tracked (no AsNoTracking): the withdraw workflow mutates this bid's
+        // Status, then commits it via SaveChangesAsync.
+        return await _dbContext.Bids
+            .Include(b => b.ServiceRequest)
+            .FirstOrDefaultAsync(b => b.Id == bidId, cancellationToken);
     }
 }

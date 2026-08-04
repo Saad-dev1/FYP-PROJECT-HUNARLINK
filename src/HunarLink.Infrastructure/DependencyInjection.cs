@@ -24,6 +24,7 @@ public static class DependencyInjection
         services.AddScoped<IServiceRequestRepository, ServiceRequestRepository>();
         services.AddScoped<IWalletRepository, WalletRepository>();
         services.AddScoped<IRatingRepository, RatingRepository>();
+        services.AddScoped<ISkillProfileRepository, SkillProfileRepository>();
         services.AddScoped<IActivityLogRepository, ActivityLogRepository>();
         services.AddScoped<IReferenceDataRepository, ReferenceDataRepository>();
         services.AddScoped<IPasswordHasher, BCryptPasswordHasher>();

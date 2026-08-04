@@ -18,6 +18,9 @@ public interface IUserRepository
 
     Task<User?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
+    /// <summary>A user with their DefaultLocation loaded, for the Provider Profile screen (area + "member since").</summary>
+    Task<User?> GetProfileByIdAsync(Guid id, CancellationToken cancellationToken = default);
+
     /// <summary>True if a user already exists with this email, or (when provided) this phone (SRS UC-1 business rule: "Email/phone must be unique").</summary>
     Task<bool> ExistsWithEmailOrPhoneAsync(string email, string? phone, CancellationToken cancellationToken = default);
 

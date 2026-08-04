@@ -248,15 +248,45 @@ No schema change was needed for either module — they reuse the existing
 `ServiceRequest`/`Bid`/`Wallet`/`CreditTransaction`/`ActivityLog` tables and
 the `AssignedBidId` column, so there's **no new migration** to apply.
 
-**Not started:** Place Bid (the provider-side `w-placebid` screen — Explore's
-"Place bid" is still intentionally disabled), Wallet screen, Ratings, Admin
-panel, Hunar Bot, Provider Profile, My Jobs, Job Tracking. `/admin` is still
-the `PlaceholderDashboard` so an Admin login lands somewhere real.
+Also done, full-stack (API + React), end to end:
+- **Place Bid** (`/requests/:id/bid`, FR-4, wireframe w-placebid) —
+  `GET /api/requests/{id}/bid-context` (request summary, the open competing
+  bid amounts, the caller's own reputation/balance standing) and
+  `POST /api/requests/{id}/bids` (creates a `Submitted` `Bid`; one bid per
+  provider per request, enforced before hitting the unique index). Explore's
+  "Place bid" button now routes here (no longer disabled).
+- **Provider Profile** (`/providers/:id`, FR-2/FR-9, wireframe w-provider) —
+  `GET /api/providers/{id}` returns a provider's reputation (average rating +
+  count), completed-job count, area + "member since" year (from
+  `User.DefaultLocation`/`CreatedAtUtc`), their `SkillProfile` entries as chips,
+  and their individual received `Rating`s as a review list. Read-only, reached
+  via "View profile" on a bid card (View Bids screen). `SkillProfile` had no
+  repository/service/seed data before this — added `ISkillProfileRepository`
+  and seeded three demo skills for Bilal. `IRatingRepository` gained
+  `GetReceivedRatingsAsync` (individual reviews; the existing methods only
+  returned aggregates). No "on-time %" field exists anywhere in the SRS data
+  model or Domain, so that wireframe stat was intentionally dropped rather
+  than inventing a column for it.
+- **My Jobs** (`/jobs`, FR-4/FR-6, wireframe w-myjobs) — `GET /api/jobs`
+  returns three role-aware tabs (Active / Bids sent / Completed), each a list
+  of `{requestId, bidId, title, counterparty, credits, status}` rows; the
+  counterparty and credits are the *other* party and the *assigned* bid
+  amount once one exists, falling back to the request's budget beforehand.
+  `POST /api/jobs/bids/{bidId}/withdraw` sets a still-`Submitted` bid to
+  `Withdrawn` (own-bid-only, logged to `ActivityLog`) — the "Withdraw" row
+  action on the "Bids sent" tab. "Update status" (Active tab) and "Rate"
+  (Completed tab) are rendered disabled with a tooltip, since their target
+  screens (Job Tracking, Rate & Review) aren't built yet — confirmed with the
+  user rather than assumed. Sidebar "My jobs" is now wired.
 
-**Next screen to build:** Place Bid (FR-4, provider side) is the natural
-follow-on — it's what lets providers create the bids the new View Bids screen
-assigns; today those bids come only from `DbSeeder`. Confirm with the user
-before assuming.
+**Not started:** Wallet screen, Ratings (Rate & Review), Admin panel, Hunar
+Bot, Job Tracking. `/admin` is still the `PlaceholderDashboard` so an Admin
+login lands somewhere real.
+
+**Next screen to build:** Job Tracking (`w-track`, FR-6/UC-7) and Rate &
+Review (`w-rate`, FR-9/UC-10) are the natural follow-ons — My Jobs' "Update
+status" and "Rate" actions link to them once they exist. Confirm with the
+user before assuming.
 
 ## Conventions
 

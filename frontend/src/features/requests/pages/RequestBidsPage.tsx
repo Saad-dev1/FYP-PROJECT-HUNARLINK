@@ -192,6 +192,12 @@ export function RequestBidsPage() {
 
                   {bid.message && <p className={styles.bidMessage}>“{bid.message}”</p>}
 
+                  <div className={styles.bidActions}>
+                    <Link to={`/providers/${bid.providerId}`} className={styles.viewProfileLink}>
+                      View profile
+                    </Link>
+                  </div>
+
                   {detail.canAssign && bid.status === "Submitted" && (
                     <div className={styles.bidActions}>
                       {isConfirming ? (

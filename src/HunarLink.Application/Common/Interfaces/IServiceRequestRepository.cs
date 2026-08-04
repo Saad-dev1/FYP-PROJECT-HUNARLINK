@@ -76,4 +76,26 @@ public interface IServiceRequestRepository
 
     /// <summary>Commits pending changes tracked on the shared context (used by the assignment workflow).</summary>
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// A provider's active, actually-assigned jobs (Assigned / InProgress
+    /// requests whose accepted bid is theirs), with Requester and Bids
+    /// loaded — the My Jobs "Active" tab, provider side. Deliberately
+    /// narrower than <see cref="GetActiveByProviderAsync"/>, which also
+    /// includes requests they've merely bid on (those surface in "Bids
+    /// sent" instead).
+    /// </summary>
+    Task<IReadOnlyList<ServiceRequest>> GetActiveAssignedByProviderAsync(Guid providerId, CancellationToken cancellationToken = default);
+
+    /// <summary>A provider's still-open, awaiting-decision bids, with the ServiceRequest and its Requester loaded — the My Jobs "Bids sent" tab.</summary>
+    Task<IReadOnlyList<Bid>> GetSubmittedBidsForProviderAsync(Guid providerId, CancellationToken cancellationToken = default);
+
+    /// <summary>Completed requests a provider was assigned to, with Requester loaded — the My Jobs "Completed" tab, provider side.</summary>
+    Task<IReadOnlyList<ServiceRequest>> GetCompletedByProviderAsync(Guid providerId, CancellationToken cancellationToken = default);
+
+    /// <summary>Completed requests a requester posted, with Bids (and each Provider) loaded — the My Jobs "Completed" tab, requester side.</summary>
+    Task<IReadOnlyList<ServiceRequest>> GetCompletedByRequesterAsync(Guid requesterId, CancellationToken cancellationToken = default);
+
+    /// <summary>A single bid, tracked, with its ServiceRequest loaded, for the withdraw workflow. Null when it doesn't exist.</summary>
+    Task<Bid?> GetBidForWithdrawAsync(Guid bidId, CancellationToken cancellationToken = default);
 }

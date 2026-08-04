@@ -9,6 +9,8 @@ import { ExplorePage } from "../features/explore/pages/ExplorePage";
 import { PostRequestPage } from "../features/requests/pages/PostRequestPage";
 import { RequestBidsPage } from "../features/requests/pages/RequestBidsPage";
 import { PlaceBidPage } from "../features/requests/pages/PlaceBidPage";
+import { ProviderProfilePage } from "../features/providers/pages/ProviderProfilePage";
+import { MyJobsPage } from "../features/jobs/pages/MyJobsPage";
 import { PlaceholderDashboard } from "../pages/PlaceholderDashboard";
 import { ProtectedRoute } from "./ProtectedRoute";
 
@@ -74,6 +76,26 @@ export function AppRoutes() {
         element={
           <ProtectedRoute>
             <RequestBidsPage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Provider Profile (FR-2/FR-9) — reached from a bid card's "View profile". */}
+      <Route
+        path="/providers/:id"
+        element={
+          <ProtectedRoute>
+            <ProviderProfilePage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* My Jobs (FR-4/FR-6). */}
+      <Route
+        path="/jobs"
+        element={
+          <ProtectedRoute>
+            <MyJobsPage />
           </ProtectedRoute>
         }
       />

@@ -132,6 +132,18 @@
   margin-top: 16px;
 }
 
+.viewProfileLink {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--indigo-600);
+  text-decoration: none;
+}
+
+.viewProfileLink:hover {
+  color: var(--indigo-700);
+  text-decoration: underline;
+}
+
 .confirmText {
   display: block;
   font-size: 13px;

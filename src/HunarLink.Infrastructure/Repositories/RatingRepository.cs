@@ -1,4 +1,5 @@
 using HunarLink.Application.Common.Interfaces;
+using HunarLink.Domain.Entities;
 using HunarLink.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -52,5 +53,16 @@ public class RatingRepository : IRatingRepository
             .ToListAsync(cancellationToken);
 
         return grouped.ToDictionary(x => x.RateeId, x => (x.Average, x.Count));
+    }
+
+    public async Task<IReadOnlyList<Rating>> GetReceivedRatingsAsync(Guid userId, int take, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Ratings
+            .AsNoTracking()
+            .Include(r => r.Rater)
+            .Where(r => r.RateeId == userId)
+            .OrderByDescending(r => r.CreatedAtUtc)
+            .Take(take)
+            .ToListAsync(cancellationToken);
     }
 }
