@@ -23,4 +23,16 @@ public interface IWalletRepository
     /// auditable transaction). Not persisted until the owning workflow saves.
     /// </summary>
     void AddTransaction(CreditTransaction transaction);
+
+    /// <summary>A page of the user's transactions, newest first (Wallet history).</summary>
+    Task<IReadOnlyList<CreditTransaction>> GetTransactionsPageAsync(Guid userId, int skip, int take, CancellationToken cancellationToken = default);
+
+    /// <summary>Total number of transactions the user has (for "load more").</summary>
+    Task<int> CountTransactionsAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Every transaction at or after <paramref name="sinceUtc"/>, oldest first (30-day trend and totals).</summary>
+    Task<IReadOnlyList<CreditTransaction>> GetTransactionsSinceAsync(Guid userId, DateTime sinceUtc, CancellationToken cancellationToken = default);
+
+    /// <summary>Commits wallet and transaction changes staged on the shared context (transfers).</summary>
+    Task SaveChangesAsync(CancellationToken cancellationToken = default);
 }

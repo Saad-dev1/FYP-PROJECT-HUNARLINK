@@ -18,6 +18,7 @@ public class RequestServiceTests
     private readonly Mock<IRatingRepository> _ratingRepository = new();
     private readonly Mock<IWalletRepository> _walletRepository = new();
     private readonly Mock<IActivityLogRepository> _activityLogRepository = new();
+    private readonly Mock<ISkillProfileRepository> _skillProfileRepository = new();
     private readonly Mock<ILogger<RequestService>> _logger = new();
     private readonly RequestService _sut;
 
@@ -32,7 +33,13 @@ public class RequestServiceTests
             _ratingRepository.Object,
             _walletRepository.Object,
             _activityLogRepository.Object,
+            _skillProfileRepository.Object,
             _logger.Object);
+
+        // Members have a skill profile by default so bidding tests stay focused.
+        _skillProfileRepository
+            .Setup(s => s.HasAnyAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
 
         // Empty aggregate lookups by default so MapDetail works without extra setup.
         _ratingRepository
@@ -344,6 +351,42 @@ public class RequestServiceTests
         // One entry for the provider, one for the requester.
         _activityLogRepository.Verify(a => a.Add(It.Is<ActivityLog>(l => l.UserId == providerId)), Times.Once);
         _activityLogRepository.Verify(a => a.Add(It.Is<ActivityLog>(l => l.UserId == request.RequesterId)), Times.Once);
+    }
+
+    [Fact]
+    public async Task PlaceBidAsync_WithoutASkillProfile_IsRejectedAndNoBidIsSaved()
+    {
+        var request = OpenRequestWithBids(out _, out _);
+        var providerId = Guid.NewGuid();
+        _serviceRequestRepository
+            .Setup(r => r.GetDetailAsync(request.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(request);
+        _skillProfileRepository
+            .Setup(s => s.HasAnyAsync(providerId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        var act = () => _sut.PlaceBidAsync(request.Id, providerId, new PlaceBidDto { CreditAmount = 45m });
+
+        await act.Should().ThrowAsync<AppException>().WithMessage("*at least one skill*");
+        _serviceRequestRepository.Verify(r => r.AddBidAsync(It.IsAny<Bid>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task GetBidContextAsync_WithoutASkillProfile_CannotBid()
+    {
+        var request = OpenRequestWithBids(out _, out _);
+        var providerId = Guid.NewGuid();
+        _serviceRequestRepository
+            .Setup(r => r.GetDetailAsync(request.Id, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(request);
+        _skillProfileRepository
+            .Setup(s => s.HasAnyAsync(providerId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
+
+        var result = await _sut.GetBidContextAsync(request.Id, providerId);
+
+        result.HasSkillProfile.Should().BeFalse();
+        result.CanBid.Should().BeFalse();
     }
 
     [Fact]

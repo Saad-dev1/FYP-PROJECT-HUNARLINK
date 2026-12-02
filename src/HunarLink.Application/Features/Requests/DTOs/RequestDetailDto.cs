@@ -33,6 +33,12 @@ public class RequestDetailDto
     /// </summary>
     public bool CanAssign { get; set; }
 
+    /// <summary>True when the caller posted this request (drives the "Track job" link once it's assigned).</summary>
+    public bool IsOwner { get; set; }
+
+    /// <summary>True for the owner while the request is still Open (an assigned job is cancelled from Job Tracking).</summary>
+    public bool CanCancel { get; set; }
+
     public List<BidSummaryDto> Bids { get; set; } = new();
 }
 

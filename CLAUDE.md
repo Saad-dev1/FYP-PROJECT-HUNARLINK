@@ -165,11 +165,11 @@ npm run dev
 ```
 
 ### Demo accounts (seeded automatically, password for all: `Passw0rd!`)
-| Role      | Email                  |
-|-----------|-------------------------|
-| Requester | ayesha@example.com      |
-| Provider  | bilal@example.com       |
-| Admin     | admin@hunarlink.app     |
+| Account | Email                  | Notes |
+|---------|-------------------------|-------|
+| Member  | ayesha@example.com      | Requests services; also lists Tutoring/Design skills on a fresh seed |
+| Member  | bilal@example.com       | Has Home Repair skills, so can bid |
+| Admin   | admin@hunarlink.app     | |
 
 ## Current status
 
@@ -279,14 +279,121 @@ Also done, full-stack (API + React), end to end:
   screens (Job Tracking, Rate & Review) aren't built yet — confirmed with the
   user rather than assumed. Sidebar "My jobs" is now wired.
 
-**Not started:** Wallet screen, Ratings (Rate & Review), Admin panel, Hunar
-Bot, Job Tracking. `/admin` is still the `PlaceholderDashboard` so an Admin
-login lands somewhere real.
+Also done, full-stack (API + React):
+- **Job Tracking + credit release** (`/jobs/:id`, FR-6/FR-7, wireframe w-track) —
+  `TrackingService` (`Features/Tracking`) + `TrackingController`:
+  `GET /api/jobs/{id}/tracking`, `POST .../start` (provider, Assigned →
+  InProgress), `POST .../mark-complete` (provider; sets
+  `CompletionRequestedAtUtc` — "awaiting confirmation" is InProgress with that
+  timestamp set, so the status enum keeps its strict three-step order), and
+  `POST .../confirm` (requester; InProgress → Completed **and** the provider's
+  wallet is credited with an `Earn` `CreditTransaction` in the same
+  `SaveChanges`, completing the escrow started at assignment). Out-of-sequence
+  calls, wrong-role calls and a second confirm (no double payment) are rejected
+  with 409/403. Four nullable timestamps were added to `ServiceRequest`
+  (`AssignedAtUtc`, `StartedAtUtc`, `CompletionRequestedAtUtc`,
+  `CompletedAtUtc`) for the progress bar; `AssignBidAsync` now stamps
+  `AssignedAtUtc`. My Jobs' "Update status" links here for Assigned/InProgress
+  rows. Unit-tested in `TrackingServiceTests`. The wireframe's "Raise a
+  dispute" button is intentionally omitted (automated dispute resolution is out
+  of scope).
 
-**Next screen to build:** Job Tracking (`w-track`, FR-6/UC-7) and Rate &
-Review (`w-rate`, FR-9/UC-10) are the natural follow-ons — My Jobs' "Update
-status" and "Rate" actions link to them once they exist. Confirm with the
-user before assuming.
+⚠️ **One migration to apply:** `20261202055213_AddJobTrackingTimestamps` (the
+four columns above) — run `dotnet ef database update -p
+../HunarLink.Infrastructure -s .` from `src/HunarLink.Api`. Seeded
+Assigned/InProgress demo requests have null timestamps; the page falls back to
+generic step labels for those.
+
+Also done, full-stack (API + React): **one account type for requesting and
+providing.** Requester/Provider are no longer chosen at signup. Every normal
+user is a `Member` (`UserRole` is now `Member`/`Admin`) who can do both; what a
+person is on a given job (Requester or Provider) is per-job, and the
+`Role` on My Jobs rows says which. Dashboard shows "My active requests" and
+"My work" together; My Jobs merges both sides in each tab. Being a provider is
+**having at least one skill**: `/profile` (`ProfilePage`, API under
+`/api/me/profile` and `/api/me/skills`, `Features/Profile`) lets a member edit
+their name/default area and add/edit/remove skills (max 10, no duplicates), and
+`PlaceBidAsync`/`GetBidContextAsync` refuse to bid without one (Place Bid then
+links to `/profile`). Migration `MergeRequesterProviderIntoMember` rewrites
+existing `Requester`/`Provider` users to `Member`; it runs automatically on API
+startup (the seeder migrates). The register request no longer has a `role`.
+
+Also done, full-stack (API + React): **cancellation + refund** and
+**cold-start credits**.
+- `POST /api/requests/{id}/cancel` (`Features/Cancellation`): the requester may
+  cancel while Open (no credits held, bidders are told) or Assigned (escrow is
+  refunded); the assigned provider may back out while Assigned or InProgress
+  (not once they've marked it done). A requester can NOT cancel once work has
+  started (no automated disputes in scope). The refund is a `Refund`
+  `CreditTransaction` committed in the same `SaveChanges` as the status change;
+  the concurrency tokens on `Status`/`Wallet.Balance` stop a racing double
+  cancel from refunding twice. Tracking shows a Cancelled state (who, why,
+  refunded) and a Cancel / Back out control; open requests get "Cancel request".
+- `CreditPolicy` (`Application/Common`): `WelcomeCredits` (100) granted once
+  when an account is first verified (`User.WelcomeCreditsGrantedAtUtc` makes it
+  idempotent; password reset on an already-verified member never grants it) and
+  `FirstJobBonus` (20) added to a provider's wallet when their first job is
+  confirmed, only if that job was worth at least `FirstJobMinimumCredits` (20)
+  so token jobs can't farm it. Both are ledger entries (`AdminAdjustment`).
+- Migration `AddCancellationAndWelcomeCredits` (4 nullable columns); like the
+  others it runs automatically on API startup.
+
+Also done: **My Profile redesign.** `/profile` is now read-only by default
+with "Edit profile" (name, default area, a new `User.Bio` "about me", max 500
+chars) and "Edit skills" buttons that switch each section into edit mode, plus
+a stats row (rating, jobs completed, requests posted, skills), the member's
+received reviews, and a link to their public provider profile. Migration
+`AddUserBio` adds the column (auto-applied on startup).
+
+Also done: **UI polish pass** (audited in the browser at desktop and phone
+widths). Top bar pins the credit chip + account menu to the right edge and
+the chip now shows on every page (`GET /api/me/balance`; `AppShell` fetches it
+when the page doesn't pass one). Explore's result count sits above both
+columns so the filter card aligns with the first card, the filter card is
+sticky on desktop, and on phones filters collapse behind a "Filters" toggle
+above the list. My Jobs rows become stacked cards on phones. Row actions use
+one pill style. Fixed-width page caps were removed so pages fill the content
+area.
+
+Also done: **visual refresh** (from a reference mockup the user shared).
+Category icon tiles (`components/ui/CategoryIcon.tsx`, one icon + tint per
+predefined category) on Explore and Dashboard rows; Explore has category tabs
+above the list and meta rows with icons; dark profile hero with verified
+badge, icon chips and an outlined Edit button; stat cards with icon circles;
+sidebar with gradient active item and footer; top-bar search with a working
+Ctrl/Cmd+K shortcut. Deliberately NOT copied from the mockup: a PKR wallet
+badge (no real money), a support-team card, and a notification bell (no
+notifications module yet).
+
+Also done, full-stack (API + React):
+- **Rate & Review** (`/jobs/:id/rate`, FR-9/UC-10, wireframe w-rate) —
+  `GET/POST /api/jobs/{id}/rating` (`Features/Ratings`). Once a job is
+  Completed, each party (requester and assigned provider) can rate the other
+  1-5 stars with an optional comment, once per job (also a unique index). Only
+  the two parties may rate; the ratee gets an activity entry. My Jobs'
+  Completed tab shows "Rate" (or "Rated ✓") via `JobItemDto.CanRate/HasRated`;
+  Job Tracking links to it after completion. Ratings feed the reputation on
+  bids, profiles and the dashboard.
+- **Credit Wallet** (`/wallet`, FR-7/FR-8/UC-8/UC-9, wireframe w-wallet) —
+  `Features/CreditWallet` (namespace is `CreditWallet`, not `Wallet`, which
+  clashes with the entity): `GET /api/wallet` (balance, escrow held, month net,
+  30-day earned/spent, trend), `GET /api/wallet/transactions?skip&take`
+  (paged history, signed amounts), `POST /api/wallet/transfer` (send credits by
+  email/phone: both wallets, both ledger entries and both notifications commit
+  in one save; max `CreditPolicy.MaxTransferAmount`; recipient must be an
+  active, verified Member; unknown/ineligible recipients all look like "not
+  found"). The page has a balance hero, transfer form, history with load-more,
+  client-side CSV export, a 30-day trend, and the top-bar credit chip links to
+  it. `CreditMath` holds the shared signed-amount/trend helpers.
+  Not built from the wireframe: "Request credits" (no such flow in scope).
+
+**Not started:** Admin panel (with the fraud-detection queue), Hunar Bot,
+Notifications and Settings screens. `/admin` is still the
+`PlaceholderDashboard` so an Admin login lands somewhere real.
+
+**Next screen to build:** Admin panel (`w-admin`, FR-10) — flagged-items queue
+(duplicate-transaction / circular-transfer rules), users/requests/bids/
+transactions monitoring. Confirm with the user before assuming.
 
 ## Conventions
 

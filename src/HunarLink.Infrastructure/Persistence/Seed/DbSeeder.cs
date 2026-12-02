@@ -92,9 +92,9 @@ public class DbSeeder
         var categories = await _dbContext.Categories.ToDictionaryAsync(c => c.Name, c => c);
 
         // ---------- Users + wallets ----------
-        var ayesha = CreateUser("Ayesha Khan", "ayesha@example.com", "03000000001", UserRole.Requester, locations["Gulberg"].Id);
-        var bilal = CreateUser("Bilal Raza", "bilal@example.com", "03000000002", UserRole.Provider, locations["Gulberg"].Id);
-        var hina = CreateUser("Hina Tariq", "hina@example.com", "03000000004", UserRole.Requester, locations["Model Town"].Id);
+        var ayesha = CreateUser("Ayesha Khan", "ayesha@example.com", "03000000001", UserRole.Member, locations["Gulberg"].Id);
+        var bilal = CreateUser("Bilal Raza", "bilal@example.com", "03000000002", UserRole.Member, locations["Gulberg"].Id);
+        var hina = CreateUser("Hina Tariq", "hina@example.com", "03000000004", UserRole.Member, locations["Model Town"].Id);
         var admin = CreateUser("Admin User", "admin@hunarlink.app", "03000000003", UserRole.Admin, null);
 
         _dbContext.Users.AddRange(ayesha, bilal, hina, admin);
@@ -170,7 +170,11 @@ public class DbSeeder
         _dbContext.SkillProfiles.AddRange(
             new SkillProfile { UserId = bilal.Id, CategoryId = categories["Home Repair"].Id, Description = "Plumbing" },
             new SkillProfile { UserId = bilal.Id, CategoryId = categories["Home Repair"].Id, Description = "Electrical" },
-            new SkillProfile { UserId = bilal.Id, CategoryId = categories["Home Repair"].Id, Description = "Appliance Repair" });
+            new SkillProfile { UserId = bilal.Id, CategoryId = categories["Home Repair"].Id, Description = "Appliance Repair" },
+            // Ayesha both requests and provides (wireframe w-profile): having a
+            // skill profile is what lets her bid on other people's requests.
+            new SkillProfile { UserId = ayesha.Id, CategoryId = categories["Tutoring"].Id, Description = "Mathematics: O-level and matric, weekends" },
+            new SkillProfile { UserId = ayesha.Id, CategoryId = categories["Design"].Id, Description = "Graphic Design: logos, posters, social media" });
         await _dbContext.SaveChangesAsync();
 
         // ---------- Credit transactions (Ayesha's wallet history → trend) ----------

@@ -111,6 +111,28 @@ a {
   background: var(--indigo-100);
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
+/* Slim, quiet scrollbars that match the palette. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-300) transparent;
+}
+
+/* One consistent keyboard-focus ring on every interactive element. Inputs
+   already draw their own focus style, so they are left alone. */
+:where(a, button, summary, [role="tab"], [role="menuitem"]):focus-visible {
+  outline: 2px solid var(--indigo-500);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
 /* Respect reduced-motion preferences across the whole app. */
 @media (prefers-reduced-motion: reduce) {
   *,

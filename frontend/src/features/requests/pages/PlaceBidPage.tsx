@@ -12,6 +12,7 @@ import styles from "./PlaceBidPage.module.css";
 function blockedReason(context: BidContext): string {
   if (context.isOwner) return "This is your own request — you can review its bids instead of placing one.";
   if (context.alreadyBid) return "You've already placed a bid on this request. You can track it from the request page.";
+  if (!context.hasSkillProfile) return "Add at least one skill to your profile before you bid. Listing what you offer is what lets you provide services.";
   return "This request is no longer open for bids.";
 }
 
@@ -101,6 +102,11 @@ export function PlaceBidPage() {
           <p className={styles.blockedTitle}>You can't bid on this request.</p>
           <p className={styles.blockedText}>{blockedReason(context)}</p>
           <div className={styles.blockedActions}>
+            {!context.hasSkillProfile && !context.isOwner && (
+              <Link to="/profile" className={styles.linkButton}>
+                Add your skills
+              </Link>
+            )}
             <Link to={`/requests/${id}`} className={styles.linkButton}>
               View request
             </Link>

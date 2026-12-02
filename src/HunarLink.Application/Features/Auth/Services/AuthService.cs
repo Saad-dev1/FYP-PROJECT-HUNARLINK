@@ -1,3 +1,4 @@
+using HunarLink.Application.Common;
 using HunarLink.Application.Common.Interfaces;
 using HunarLink.Application.Features.Auth.DTOs;
 using HunarLink.Domain.Entities;
@@ -13,17 +14,20 @@ public class AuthService : IAuthService
     private static readonly TimeSpan ResendCooldown = TimeSpan.FromSeconds(60);
 
     private readonly IUserRepository _userRepository;
+    private readonly IWalletRepository _walletRepository;
     private readonly IPasswordHasher _passwordHasher;
     private readonly IJwtTokenGenerator _jwtTokenGenerator;
     private readonly ILogger<AuthService> _logger;
 
     public AuthService(
         IUserRepository userRepository,
+        IWalletRepository walletRepository,
         IPasswordHasher passwordHasher,
         IJwtTokenGenerator jwtTokenGenerator,
         ILogger<AuthService> logger)
     {
         _userRepository = userRepository;
+        _walletRepository = walletRepository;
         _passwordHasher = passwordHasher;
         _jwtTokenGenerator = jwtTokenGenerator;
         _logger = logger;
@@ -85,7 +89,7 @@ public class AuthService : IAuthService
             Email = email,
             Phone = phone,
             PasswordHash = _passwordHasher.Hash(request.Password),
-            Role = Enum.Parse<UserRole>(request.Role),
+            Role = UserRole.Member,
             IsEmailVerified = false,
             IsActive = true,
             OtpCode = otp,
@@ -145,6 +149,7 @@ public class AuthService : IAuthService
         user.OtpCode = null;
         user.OtpExpiresAtUtc = null;
         user.OtpSentAtUtc = null;
+        await GrantWelcomeCreditsAsync(user, cancellationToken);
         await _userRepository.SaveChangesAsync(cancellationToken);
 
         return IssueLoginResponse(user);
@@ -246,6 +251,7 @@ public class AuthService : IAuthService
             throw new UnauthorizedAppException("That code isn't right. Please try again.");
         }
 
+        var wasVerified = user.IsEmailVerified;
         user.PasswordHash = _passwordHasher.Hash(request.NewPassword);
         // Proving control of the account via the code also verifies it, so a
         // user who reset before verifying can now log in without a second step.
@@ -253,9 +259,52 @@ public class AuthService : IAuthService
         user.OtpCode = null;
         user.OtpExpiresAtUtc = null;
         user.OtpSentAtUtc = null;
+        if (!wasVerified)
+        {
+            // Only a genuinely new account gets the welcome credits. Members who
+            // were already verified (e.g. created before this rule existed)
+            // resetting a password must not receive them.
+            await GrantWelcomeCreditsAsync(user, cancellationToken);
+        }
         await _userRepository.SaveChangesAsync(cancellationToken);
 
         _logger.LogInformation("Password reset completed for {Email}.", user.Email);
+    }
+
+    /// <summary>
+    /// Cold-start credits: the first time an account becomes verified it gets
+    /// <see cref="CreditPolicy.WelcomeCredits"/>, recorded as a ledger entry.
+    /// Idempotent via <see cref="User.WelcomeCreditsGrantedAtUtc"/>, so
+    /// re-verifying or resetting the password later never pays out again.
+    /// Staged on the shared context; the caller's save commits it together
+    /// with the verification itself.
+    /// </summary>
+    private async Task GrantWelcomeCreditsAsync(User user, CancellationToken cancellationToken)
+    {
+        if (user.WelcomeCreditsGrantedAtUtc is not null)
+        {
+            return;
+        }
+
+        var wallet = await _walletRepository.GetTrackedByUserIdAsync(user.Id, cancellationToken);
+        if (wallet is null)
+        {
+            return;
+        }
+
+        var now = DateTime.UtcNow;
+        wallet.Balance += CreditPolicy.WelcomeCredits;
+        _walletRepository.AddTransaction(new CreditTransaction
+        {
+            WalletId = wallet.Id,
+            Type = CreditTransactionType.AdminAdjustment,
+            Amount = CreditPolicy.WelcomeCredits,
+            Description = "Welcome credits",
+            TimestampUtc = now
+        });
+        user.WelcomeCreditsGrantedAtUtc = now;
+
+        _logger.LogInformation("Granted {Amount} welcome credits to {Email}.", CreditPolicy.WelcomeCredits, user.Email);
     }
 
     private LoginResponseDto IssueLoginResponse(User user)

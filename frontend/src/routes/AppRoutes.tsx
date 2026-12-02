@@ -11,6 +11,10 @@ import { RequestBidsPage } from "../features/requests/pages/RequestBidsPage";
 import { PlaceBidPage } from "../features/requests/pages/PlaceBidPage";
 import { ProviderProfilePage } from "../features/providers/pages/ProviderProfilePage";
 import { MyJobsPage } from "../features/jobs/pages/MyJobsPage";
+import { ProfilePage } from "../features/profile/pages/ProfilePage";
+import { WalletPage } from "../features/wallet/pages/WalletPage";
+import { RatePage } from "../features/ratings/pages/RatePage";
+import { JobTrackingPage } from "../features/jobs/pages/JobTrackingPage";
 import { PlaceholderDashboard } from "../pages/PlaceholderDashboard";
 import { ProtectedRoute } from "./ProtectedRoute";
 
@@ -23,7 +27,7 @@ export function AppRoutes() {
       <Route path="/verify" element={<OtpVerifyPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
-      {/* Requester and Provider both land on the same role-aware Dashboard. */}
+      {/* Every member (requester and provider in one account) lands on the same Dashboard. */}
       <Route
         path="/dashboard"
         element={
@@ -32,14 +36,8 @@ export function AppRoutes() {
           </ProtectedRoute>
         }
       />
-      <Route
-        path="/provider/dashboard"
-        element={
-          <ProtectedRoute>
-            <DashboardPage />
-          </ProtectedRoute>
-        }
-      />
+      {/* Legacy URL from when providers had their own dashboard. */}
+      <Route path="/provider/dashboard" element={<Navigate to="/dashboard" replace />} />
       <Route
         path="/explore"
         element={
@@ -96,6 +94,46 @@ export function AppRoutes() {
         element={
           <ProtectedRoute>
             <MyJobsPage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* My Profile & Skills (FR-2): adding a skill is what lets a member offer services. */}
+      <Route
+        path="/profile"
+        element={
+          <ProtectedRoute>
+            <ProfilePage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Credit Wallet (FR-7/FR-8): balance, escrow, history, transfers. */}
+      <Route
+        path="/wallet"
+        element={
+          <ProtectedRoute>
+            <WalletPage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Rate & Review (FR-9): after a job is completed, each party rates the other. */}
+      <Route
+        path="/jobs/:id/rate"
+        element={
+          <ProtectedRoute>
+            <RatePage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Job Tracking (FR-6) — start / mark complete / confirm + credit release. */}
+      <Route
+        path="/jobs/:id"
+        element={
+          <ProtectedRoute>
+            <JobTrackingPage />
           </ProtectedRoute>
         }
       />

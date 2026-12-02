@@ -1,0 +1,45 @@
+.tile {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r-md);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sm {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-sm);
+}
+
+.indigo {
+  background: var(--indigo-100);
+  color: var(--indigo-700);
+}
+
+.gold {
+  background: var(--gold-100);
+  color: var(--gold-700);
+}
+
+.green {
+  background: var(--green-100);
+  color: var(--green-700);
+}
+
+.blue {
+  background: var(--blue-100);
+  color: var(--blue-600);
+}
+
+.red {
+  background: var(--red-100);
+  color: var(--red-700);
+}
+
+.neutral {
+  background: var(--ink-100);
+  color: var(--ink-500);
+}

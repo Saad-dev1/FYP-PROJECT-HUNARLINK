@@ -26,5 +26,5 @@ public static class ClaimsPrincipalExtensions
     }
 
     public static string GetRole(this ClaimsPrincipal principal)
-        => principal.FindFirstValue(ClaimTypes.Role) ?? RoleConstants.Requester;
+        => principal.FindFirstValue(ClaimTypes.Role) ?? RoleConstants.Member;
 }

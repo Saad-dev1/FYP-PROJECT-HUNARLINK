@@ -14,6 +14,14 @@ public class ServiceRequestConfiguration : IEntityTypeConfiguration<ServiceReque
         builder.Property(r => r.CreditBudget).HasColumnType("decimal(18,2)");
         builder.Property(r => r.Status).HasConversion<string>().HasMaxLength(20);
 
+        // Optimistic concurrency: UPDATE ... WHERE Status = <value we read>. If two
+        // calls race through the same transition (e.g. a double-clicked "Confirm
+        // completion"), only the first save matches; the other fails instead of
+        // repeating the credit movement.
+        builder.Property(r => r.Status).IsConcurrencyToken();
+
+        builder.Property(r => r.CancellationReason).HasMaxLength(300);
+
         builder.HasOne(r => r.Requester)
             .WithMany(u => u.PostedRequests)
             .HasForeignKey(r => r.RequesterId)

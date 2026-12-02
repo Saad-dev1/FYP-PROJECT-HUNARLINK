@@ -6,7 +6,9 @@ import { StatusPill, type StatusTone } from "../../../components/ui/StatusPill";
 import { Button } from "../../../components/ui/Button";
 import { IconStar } from "../../../components/layout/icons";
 import { getRequestDetail, assignBid } from "../../../api/requestsApi";
+import { cancelRequest } from "../../../api/trackingApi";
 import { extractErrorMessage } from "../../../api/httpClient";
+import { useAuth } from "../../../context/AuthContext";
 import { timeAgo } from "../../../utils/formatTime";
 import type { BidSummary, RequestDetail, RequestStatus } from "../../../types/requests";
 import styles from "./RequestBidsPage.module.css";
@@ -64,6 +66,7 @@ function reputationLine(bid: BidSummary): string {
 
 export function RequestBidsPage() {
   const { id = "" } = useParams();
+  const { user } = useAuth();
 
   const [detail, setDetail] = useState<RequestDetail | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -73,6 +76,9 @@ export function RequestBidsPage() {
   const [assigningBidId, setAssigningBidId] = useState<string | null>(null);
   const [assignError, setAssignError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+
+  const [confirmingCancel, setConfirmingCancel] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
 
   const load = useCallback(async () => {
     setIsLoading(true);
@@ -113,9 +119,24 @@ export function RequestBidsPage() {
   const hasBids = (detail?.bids.length ?? 0) > 0;
   const request = statusPill(detail?.status ?? "Open", hasBids);
 
+  async function handleCancelRequest() {
+    setIsCancelling(true);
+    setAssignError(null);
+    try {
+      await cancelRequest(id);
+      setConfirmingCancel(false);
+      setSuccessMessage("Request cancelled. Bidders have been told.");
+      await load();
+    } catch (err) {
+      setAssignError(extractErrorMessage(err));
+    } finally {
+      setIsCancelling(false);
+    }
+  }
+
   return (
     <AppShell
-      active="Explore"
+      active="My jobs"
       title={detail?.title ?? "Request detail"}
       subtitle="Compare bids and assign one provider. Other bids close automatically."
     >
@@ -268,6 +289,41 @@ export function RequestBidsPage() {
               <>
                 <hr className={styles.divider} />
                 <p className={styles.description}>{detail.description}</p>
+              </>
+            )}
+
+            {/* Track job (FR-6): only the requester and the provider whose bid was accepted can open it. */}
+            {detail.status !== "Open" &&
+              detail.status !== "Cancelled" &&
+              (detail.isOwner || detail.bids.some((b) => b.status === "Accepted" && b.providerId === user?.id)) && (
+                <>
+                  <hr className={styles.divider} />
+                  <Link to={`/jobs/${detail.id}`} className={styles.viewProfileLink}>
+                    Track job →
+                  </Link>
+                </>
+              )}
+
+            {detail.canCancel && (
+              <>
+                <hr className={styles.divider} />
+                {confirmingCancel ? (
+                  <div>
+                    <p className={styles.confirmText}>Cancel this request? Bidders will be told. Nothing has been charged yet.</p>
+                    <div className={styles.confirmButtons}>
+                      <Button isLoading={isCancelling} onClick={() => void handleCancelRequest()}>
+                        Yes, cancel request
+                      </Button>
+                      <Button variant="secondary" onClick={() => setConfirmingCancel(false)} disabled={isCancelling}>
+                        Keep it
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <button type="button" className={styles.viewProfileLink} onClick={() => setConfirmingCancel(true)}>
+                    Cancel request
+                  </button>
+                )}
               </>
             )}
 

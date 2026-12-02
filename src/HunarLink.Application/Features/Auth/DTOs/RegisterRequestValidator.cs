@@ -1,5 +1,4 @@
 using FluentValidation;
-using HunarLink.Shared.Constants;
 
 namespace HunarLink.Application.Features.Auth.DTOs;
 
@@ -24,8 +23,5 @@ public class RegisterRequestValidator : AbstractValidator<RegisterRequestDto>
             .NotEmpty().WithMessage("Enter a password.")
             .MinimumLength(8).WithMessage("Password must be at least 8 characters.");
 
-        RuleFor(x => x.Role)
-            .Must(role => role == RoleConstants.Requester || role == RoleConstants.Provider)
-            .WithMessage("Choose whether you're mainly requesting or offering services.");
     }
 }

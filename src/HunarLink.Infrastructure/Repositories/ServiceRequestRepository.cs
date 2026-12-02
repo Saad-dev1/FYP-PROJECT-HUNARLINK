@@ -131,6 +131,43 @@ public class ServiceRequestRepository : IServiceRequestRepository
             .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
     }
 
+    public async Task<decimal> SumEscrowHeldAsync(Guid requesterId, CancellationToken cancellationToken = default)
+    {
+        // Join each active job to its accepted bid. Summed in memory on purpose:
+        // a SUM() over a correlated subquery is rejected by SQL Server at runtime,
+        // and a member only ever has a handful of active jobs.
+        var amounts = await _dbContext.Bids
+            .AsNoTracking()
+            .Where(b => b.ServiceRequest!.RequesterId == requesterId
+                        && b.Id == b.ServiceRequest.AssignedBidId
+                        && (b.ServiceRequest.Status == ServiceRequestStatus.Assigned
+                            || b.ServiceRequest.Status == ServiceRequestStatus.InProgress))
+            .Select(b => b.CreditAmount)
+            .ToListAsync(cancellationToken);
+
+        return amounts.Sum();
+    }
+
+    public async Task<int> CountPostedByRequesterAsync(Guid requesterId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.ServiceRequests
+            .AsNoTracking()
+            .CountAsync(r => r.RequesterId == requesterId, cancellationToken);
+    }
+
+    public async Task<ServiceRequest?> GetForTrackingAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        // Tracked: the tracking workflow mutates the request's status/timestamps
+        // and stages wallet + transaction changes on the same context.
+        return await _dbContext.ServiceRequests
+            .Include(r => r.Requester)
+            .Include(r => r.Category)
+            .Include(r => r.Location)
+            .Include(r => r.Bids)
+                .ThenInclude(b => b.Provider)
+            .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+    }
+
     public async Task<IReadOnlyDictionary<Guid, int>> CountCompletedJobsForProvidersAsync(
         IReadOnlyCollection<Guid> providerIds,
         CancellationToken cancellationToken = default)
@@ -185,6 +222,8 @@ public class ServiceRequestRepository : IServiceRequestRepository
         return await _dbContext.ServiceRequests
             .AsNoTracking()
             .Include(r => r.Requester)
+            .Include(r => r.Category)
+            .Include(r => r.Location)
             .Include(r => r.Bids)
             .Where(IsActiveAssigned)
             .Where(r => r.Bids.Any(b => b.Id == r.AssignedBidId && b.ProviderId == providerId))

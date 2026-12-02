@@ -32,6 +32,34 @@ public class ServiceRequest : BaseEntity
     public Guid? AssignedBidId { get; set; }
     public Bid? AssignedBid { get; set; }
 
+    // ---- Job-tracking timeline (FR-6 / UC-7) ----
+    // Status stays Assigned → InProgress → Completed; "awaiting confirmation"
+    // is InProgress with CompletionRequestedAtUtc set, so the enum keeps its
+    // strict three-step order.
+
+    /// <summary>When the requester assigned the winning bid.</summary>
+    public DateTime? AssignedAtUtc { get; set; }
+
+    /// <summary>When the provider started work (Assigned → InProgress).</summary>
+    public DateTime? StartedAtUtc { get; set; }
+
+    /// <summary>When the provider marked the work done, awaiting the requester's confirmation.</summary>
+    public DateTime? CompletionRequestedAtUtc { get; set; }
+
+    /// <summary>When the requester confirmed completion and the credits were released.</summary>
+    public DateTime? CompletedAtUtc { get; set; }
+
+    // ---- Cancellation (Status = Cancelled) ----
+
+    /// <summary>When the request or job was cancelled.</summary>
+    public DateTime? CancelledAtUtc { get; set; }
+
+    /// <summary>Who cancelled it: the requester, or the assigned provider backing out.</summary>
+    public Guid? CancelledByUserId { get; set; }
+
+    /// <summary>Optional reason the canceller gave.</summary>
+    public string? CancellationReason { get; set; }
+
     public ICollection<Bid> Bids { get; set; } = new List<Bid>();
     public ICollection<Rating> Ratings { get; set; } = new List<Rating>();
 }

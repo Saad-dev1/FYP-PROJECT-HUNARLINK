@@ -4,9 +4,9 @@ using HunarLink.Domain.Enums;
 namespace HunarLink.Domain.Entities;
 
 /// <summary>
-/// A registered platform user. A user's Role determines dashboard routing,
-/// but Requester/Provider capabilities are available to the same account
-/// (SRS 2.3); Admin is provisioned separately and never self-registered.
+/// A registered platform user. Every Member can both request and provide
+/// services (SRS 2.3); Admin is provisioned separately and never
+/// self-registered.
 /// </summary>
 public class User : BaseEntity
 {
@@ -18,7 +18,10 @@ public class User : BaseEntity
 
     public string PasswordHash { get; set; } = string.Empty;
 
-    public UserRole Role { get; set; } = UserRole.Requester;
+    public UserRole Role { get; set; } = UserRole.Member;
+
+    /// <summary>Short "about me" shown on the member's profile. Optional.</summary>
+    public string? Bio { get; set; }
 
     public bool IsEmailVerified { get; set; }
 
@@ -38,6 +41,12 @@ public class User : BaseEntity
 
     /// <summary>UTC instant the current <see cref="OtpCode"/> was (re)sent — drives the resend cooldown.</summary>
     public DateTime? OtpSentAtUtc { get; set; }
+
+    /// <summary>
+    /// When the one-time welcome credits were granted (cold-start handling).
+    /// Null until the account is first verified; once set, never granted again.
+    /// </summary>
+    public DateTime? WelcomeCreditsGrantedAtUtc { get; set; }
 
     public Guid? DefaultLocationId { get; set; }
     public Location? DefaultLocation { get; set; }

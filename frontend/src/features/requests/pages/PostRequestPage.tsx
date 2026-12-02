@@ -219,9 +219,6 @@ export function PostRequestPage() {
             <Button type="submit" isLoading={isSubmitting}>
               Publish request
             </Button>
-            <Button type="button" variant="secondary" disabled title="Drafts are coming in a later release">
-              Save draft
-            </Button>
           </div>
         </form>
 

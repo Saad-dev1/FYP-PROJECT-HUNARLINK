@@ -25,7 +25,7 @@ public class JobsController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Get(CancellationToken cancellationToken)
     {
-        var result = await _jobsService.GetMyJobsAsync(User.GetUserId(), User.GetRole(), cancellationToken);
+        var result = await _jobsService.GetMyJobsAsync(User.GetUserId(), cancellationToken);
 
         return Ok(ApiResponse<MyJobsDto>.SuccessResponse(result));
     }

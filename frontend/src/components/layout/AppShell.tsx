@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { getCreditBalance } from "../../api/profileApi";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth, dashboardPathForRole } from "../../context/AuthContext";
 import { Coin } from "../ui/Coin";
@@ -15,12 +16,13 @@ import {
   IconPlus,
   IconSearch,
   IconShield,
+  IconUser,
   IconWallet,
 } from "./icons";
 import styles from "./AppShell.module.css";
 
 /** Which sidebar item is highlighted. Matches the labels below. */
-export type NavKey = "Dashboard" | "Explore" | "Post request" | "My jobs";
+export type NavKey = "Dashboard" | "Explore" | "Post request" | "My jobs" | "Profile" | "Wallet";
 
 interface AppShellProps {
   active: NavKey;
@@ -42,19 +44,54 @@ export function AppShell({ active, title, subtitle, creditBalance, children }: A
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
+  // Pages that already loaded the balance pass it in; every other page
+  // fetches it here so the credit chip is always in the top bar.
+  const [fetchedBalance, setFetchedBalance] = useState<number | undefined>(undefined);
+  const balance = creditBalance ?? fetchedBalance;
+
+  useEffect(() => {
+    if (creditBalance !== undefined) return;
+    let cancelled = false;
+    getCreditBalance()
+      .then((value) => {
+        if (!cancelled) setFetchedBalance(value);
+      })
+      .catch(() => {
+        // The chip is a convenience; the page itself still works without it.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [creditBalance]);
+
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [search, setSearch] = useState("");
   const menuRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  // Ctrl/Cmd + K jumps straight to the search box from anywhere.
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchRef.current?.focus();
+        searchRef.current?.select();
+      }
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   // Built screens link out; the rest are visibly present but flagged "Soon"
   // so the shell reads as the real app without pretending unfinished sections work.
   const navItems: NavItem[] = [
-    { label: "Dashboard", icon: <IconGrid />, to: dashboardPathForRole(user?.role ?? "Requester") },
+    { label: "Dashboard", icon: <IconGrid />, to: dashboardPathForRole(user?.role ?? "Member") },
     { label: "Explore", icon: <IconCompass />, to: "/explore" },
     { label: "Post request", icon: <IconPlus />, to: "/requests/new" },
     { label: "My jobs", icon: <IconBriefcase />, to: "/jobs" },
-    { label: "Wallet", icon: <IconWallet /> },
+    { label: "Profile", icon: <IconUser />, to: "/profile" },
+    { label: "Wallet", icon: <IconWallet />, to: "/wallet" },
     { label: "Notifications", icon: <IconBell /> },
     { label: "Hunar Bot", icon: <IconChat /> },
     { label: "Admin", icon: <IconShield />, adminOnly: true },
@@ -91,7 +128,7 @@ export function AppShell({ active, title, subtitle, creditBalance, children }: A
 
   const sidebar = (
     <nav className={styles.sidebar} aria-label="Primary">
-      <Link to={dashboardPathForRole(user?.role ?? "Requester")} className={styles.logo}>
+      <Link to={dashboardPathForRole(user?.role ?? "Member")} className={styles.logo}>
         <span className={styles.logoMark}>H</span>
         <span className={styles.logoText}>HunarLink</span>
       </Link>
@@ -128,6 +165,8 @@ export function AppShell({ active, title, subtitle, creditBalance, children }: A
         <p>Hunar Bot can post a request or check a job for you.</p>
         <span className={styles.helpLink}>Coming soon →</span>
       </div>
+
+      <p className={styles.copyright}>© {new Date().getFullYear()} HunarLink</p>
     </nav>
   );
 
@@ -161,18 +200,22 @@ export function AppShell({ active, title, subtitle, creditBalance, children }: A
               <IconSearch width={15} height={15} />
             </span>
             <input
+              ref={searchRef}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search open requests…"
               aria-label="Search open requests"
             />
+            <kbd className={styles.kbd} aria-hidden="true">
+              Ctrl K
+            </kbd>
           </form>
 
-          {creditBalance !== undefined && (
-            <div className={styles.creditChip}>
-              <Coin value={creditBalance} />
+          {balance !== undefined && (
+            <Link to="/wallet" className={styles.creditChip} aria-label="Open your wallet">
+              <Coin value={balance} />
               <span className={styles.creditLabel}>credits</span>
-            </div>
+            </Link>
           )}
 
           <div className={styles.userChipWrap} ref={menuRef}>
@@ -196,6 +239,15 @@ export function AppShell({ active, title, subtitle, creditBalance, children }: A
                   <p className={styles.userMenuName}>{user?.fullName}</p>
                   <p className={styles.userMenuEmail}>{user?.email}</p>
                 </div>
+                <Link
+                  to="/profile"
+                  className={`${styles.userMenuItem} ${styles.userMenuLink}`}
+                  role="menuitem"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  <IconUser width={15} height={15} />
+                  My profile &amp; skills
+                </Link>
                 <button type="button" className={styles.userMenuItem} role="menuitem" onClick={logout}>
                   <IconLogout width={15} height={15} />
                   Log out
@@ -206,9 +258,11 @@ export function AppShell({ active, title, subtitle, creditBalance, children }: A
         </header>
 
         <main className={styles.content}>
-          <h1 className={styles.pageTitle}>{title}</h1>
-          {subtitle && <p className={styles.pageSubtitle}>{subtitle}</p>}
-          {children}
+          <div className={styles.contentInner}>
+            <h1 className={styles.pageTitle}>{title}</h1>
+            {subtitle && <p className={styles.pageSubtitle}>{subtitle}</p>}
+            {children}
+          </div>
         </main>
       </div>
     </div>

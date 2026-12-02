@@ -2,10 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { AppShell } from "../../../components/layout/AppShell";
 import { Coin } from "../../../components/ui/Coin";
+import { CategoryIcon } from "../../../components/ui/CategoryIcon";
 import { Sparkline } from "../../../components/ui/Sparkline";
 import { StatusPill, type StatusTone } from "../../../components/ui/StatusPill";
 import { IconStar } from "../../../components/layout/icons";
-import { useAuth } from "../../../context/AuthContext";
 import { getDashboard } from "../../../api/dashboardApi";
 import { extractErrorMessage } from "../../../api/httpClient";
 import { timeAgo } from "../../../utils/formatTime";
@@ -31,9 +31,6 @@ function requestStatus(request: DashboardRequest): { tone: StatusTone; label: st
 const ACTIVITY_DOTS = ["var(--indigo-600)", "var(--green-600)", "var(--gold-600)"];
 
 export function DashboardPage() {
-  const { user } = useAuth();
-  const isProvider = user?.role === "Provider";
-
   const [data, setData] = useState<DashboardResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -78,7 +75,7 @@ export function DashboardPage() {
                 <Coin value={data.stats.creditBalance} size="lg" />
               </div>
               <div className={styles.statTile}>
-                <span className={styles.eyebrow}>{isProvider ? "Open opportunities" : "Open requests"}</span>
+                <span className={styles.eyebrow}>Open requests</span>
                 <span className={styles.statValue}>{data.stats.openCount}</span>
               </div>
               <div className={styles.statTile}>
@@ -111,10 +108,11 @@ export function DashboardPage() {
               )}
             </section>
 
+            {/* ---- My requests: things I asked for ---- */}
             <div className={styles.sectionHeaderRow}>
-              <h2 className={styles.sectionTitle}>{isProvider ? "Active work" : "My active requests"}</h2>
-              <Link to="/explore" className={styles.ghostLink}>
-                Explore requests →
+              <h2 className={styles.sectionTitle}>My active requests</h2>
+              <Link to="/requests/new" className={styles.ghostLink}>
+                + New request
               </Link>
             </div>
 
@@ -126,11 +124,14 @@ export function DashboardPage() {
                     <div key={request.id}>
                       {index > 0 && <hr className={styles.divider} />}
                       <Link to={`/requests/${request.id}`} className={styles.requestRow}>
-                        <div className={styles.requestInfo}>
-                          <h3 className={styles.requestTitle}>{request.title}</h3>
-                          <p className={styles.requestMeta}>
-                            {request.area} · {request.bidCount === 0 ? "no bids yet" : `${request.bidCount} ${request.bidCount === 1 ? "bid" : "bids"}`}
-                          </p>
+                        <div className={styles.rowLeft}>
+                          <CategoryIcon name={request.category} />
+                          <div className={styles.requestInfo}>
+                            <h3 className={styles.requestTitle}>{request.title}</h3>
+                            <p className={styles.requestMeta}>
+                              {request.area} · {request.bidCount === 0 ? "no bids yet" : `${request.bidCount} ${request.bidCount === 1 ? "bid" : "bids"}`}
+                            </p>
+                          </div>
                         </div>
                         <div className={styles.requestRight}>
                           <Coin value={request.creditBudget} />
@@ -143,10 +144,53 @@ export function DashboardPage() {
               </div>
             ) : (
               <div className={styles.emptyCard}>
+                <p>You have no active requests right now.</p>
+                <Link to="/requests/new" className={styles.ghostLink}>
+                  Post a request →
+                </Link>
+              </div>
+            )}
+
+            {/* ---- My work: things I'm doing for others ---- */}
+            <div className={styles.sectionHeaderRow} style={{ marginTop: 28 }}>
+              <h2 className={styles.sectionTitle}>My work</h2>
+              <Link to="/explore" className={styles.ghostLink}>
+                Explore requests →
+              </Link>
+            </div>
+
+            {data.activeWork.length > 0 ? (
+              <div className={styles.card}>
+                {data.activeWork.map((job, index) => (
+                  <div key={job.id}>
+                    {index > 0 && <hr className={styles.divider} />}
+                    <Link to={`/jobs/${job.id}`} className={styles.requestRow}>
+                      <div className={styles.rowLeft}>
+                        <CategoryIcon name={job.category} />
+                        <div className={styles.requestInfo}>
+                          <h3 className={styles.requestTitle}>{job.title}</h3>
+                          <p className={styles.requestMeta}>
+                            For {job.requester}
+                            {job.area ? ` · ${job.area}` : ""}
+                          </p>
+                        </div>
+                      </div>
+                      <div className={styles.requestRight}>
+                        <Coin value={job.credits} />
+                        <StatusPill tone={job.status === "InProgress" ? "success" : "warn"}>
+                          {job.status === "InProgress" ? "In progress" : "Assigned"}
+                        </StatusPill>
+                      </div>
+                    </Link>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <div className={styles.emptyCard}>
                 <p>
-                  {isProvider
-                    ? "You haven't bid on any active jobs yet."
-                    : "You have no active requests right now."}
+                  {data.stats.opportunityCount > 0
+                    ? `No jobs assigned to you yet. ${data.stats.opportunityCount} open ${data.stats.opportunityCount === 1 ? "request" : "requests"} you could bid on.`
+                    : "No jobs assigned to you yet."}
                 </p>
                 <Link to="/explore" className={styles.ghostLink}>
                   Browse open requests →

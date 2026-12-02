@@ -10,5 +10,8 @@ public enum CreditTransactionType
     Spend = 1,
     TransferIn = 2,
     TransferOut = 3,
-    AdminAdjustment = 4
+    AdminAdjustment = 4,
+
+    /// <summary>Escrowed credits returned to the requester when a job is cancelled.</summary>
+    Refund = 5
 }

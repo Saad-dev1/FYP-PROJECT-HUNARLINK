@@ -13,14 +13,20 @@
   .sidebarWrap {
     display: block;
     flex-shrink: 0;
+    /* The sidebar stays put while the page scrolls. */
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: 100vh;
+    overflow-y: auto;
   }
 }
 
 .sidebar {
-  width: 230px;
+  width: 248px;
   min-height: 100%;
-  background: var(--ink-950);
-  padding: 20px 14px;
+  background: linear-gradient(180deg, var(--ink-950), #0b0f22);
+  padding: 22px 16px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -30,14 +36,15 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 10px 22px;
+  padding: 6px 10px 26px;
   text-decoration: none;
 }
 
 .logoMark {
-  width: 30px;
-  height: 30px;
-  border-radius: 9px;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  box-shadow: 0 4px 12px rgba(58, 76, 209, 0.4);
   background: linear-gradient(135deg, var(--indigo-500), var(--indigo-700));
   display: flex;
   align-items: center;
@@ -45,14 +52,14 @@
   color: #fff;
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 15px;
+  font-size: 17px;
   flex-shrink: 0;
 }
 
 .logoText {
   color: #fff;
   font-weight: 700;
-  font-size: 15px;
+  font-size: 18px;
   letter-spacing: -0.01em;
 }
 
@@ -61,10 +68,10 @@
 .navItemDisabled {
   display: flex;
   align-items: center;
-  gap: 11px;
-  padding: 9px 12px;
-  border-radius: var(--r-sm);
-  font-size: 13.5px;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: var(--r-md);
+  font-size: 14px;
   font-weight: 500;
   transition: background 0.12s ease, color 0.12s ease;
   text-decoration: none;
@@ -80,9 +87,10 @@
 }
 
 .navItemActive {
-  background: var(--indigo-600);
+  background: linear-gradient(135deg, var(--indigo-600), var(--indigo-500));
   color: #fff;
   font-weight: 600;
+  box-shadow: 0 6px 16px rgba(58, 76, 209, 0.35);
 }
 
 .navItemDisabled {
@@ -91,8 +99,8 @@
 }
 
 .navIcon {
-  width: 17px;
-  height: 17px;
+  width: 19px;
+  height: 19px;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -119,6 +127,12 @@
   border: 1px solid var(--ink-800);
   border-radius: var(--r-md);
   padding: 14px;
+}
+
+.copyright {
+  margin: 14px 4px 0;
+  font-size: 11px;
+  color: var(--ink-500);
 }
 
 .help h3 {
@@ -222,12 +236,34 @@
   position: relative;
 }
 
+.kbd {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-500);
+  background: #fff;
+  border: 1px solid var(--ink-150);
+  border-radius: 6px;
+  padding: 2px 7px;
+  pointer-events: none;
+}
+
+/* Phones have no keyboard shortcut to advertise. */
+@media (max-width: 899px) {
+  .kbd {
+    display: none;
+  }
+}
+
 .searchBox input {
   width: 100%;
   border: 1px solid var(--ink-150);
   background: var(--ink-50);
   border-radius: var(--r-full);
-  padding: 9px 16px 9px 36px;
+  padding: 10px 64px 10px 38px;
   font-size: 13px;
   color: var(--ink-700);
   outline: none;
@@ -249,8 +285,10 @@
 }
 
 .creditChip {
-  display: none;
+  display: flex;
+  text-decoration: none;
   align-items: center;
+  margin-left: auto;
   gap: 7px;
   background: var(--gold-50);
   border: 1px solid var(--gold-100);
@@ -259,9 +297,14 @@
   flex-shrink: 0;
 }
 
-@media (min-width: 560px) {
+/* On phones the chip shrinks to just the coin and number. */
+@media (max-width: 559px) {
   .creditChip {
-    display: flex;
+    padding: 6px 10px;
+  }
+
+  .creditLabel {
+    display: none;
   }
 }
 
@@ -274,7 +317,15 @@
 .userChipWrap {
   position: relative;
   flex-shrink: 0;
+  /* Pins the account menu to the right edge when there's no credit chip. */
+  margin-left: auto;
 }
+
+/* With a credit chip the two sit together at the right edge. */
+.creditChip + .userChipWrap {
+  margin-left: 0;
+}
+
 
 .userChip {
   display: flex;
@@ -286,8 +337,8 @@
 }
 
 .avatar {
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   background: var(--indigo-100);
   color: var(--indigo-700);
@@ -369,6 +420,12 @@
   background: var(--ink-50);
 }
 
+/* Non-destructive menu entry (e.g. a link to My profile). */
+.userMenuLink {
+  color: var(--ink-900);
+  text-decoration: none;
+}
+
 /* ---------- Content ---------- */
 .content {
   flex: 1;
@@ -380,6 +437,13 @@
   .content {
     padding: 28px 32px;
   }
+}
+
+/* Keeps content a readable width on very wide monitors without wasting space on normal ones. */
+.contentInner {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
 }
 
 .pageTitle {

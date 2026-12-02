@@ -6,7 +6,7 @@ namespace HunarLink.Shared.Constants;
 /// </summary>
 public static class RoleConstants
 {
-    public const string Requester = "Requester";
-    public const string Provider = "Provider";
+    /// <summary>Every normal account. Requesting and providing are things a Member does, not account types.</summary>
+    public const string Member = "Member";
     public const string Admin = "Admin";
 }

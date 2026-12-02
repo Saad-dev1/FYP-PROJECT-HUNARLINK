@@ -67,6 +67,12 @@ builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new() { Title = "HunarLink API", Version = "v1" });
 
+    // Explore and Requests each define their own CategoryOptionDto /
+    // LocationOptionDto. Swashbuckle's default schema id is the bare class name,
+    // so those collide and swagger.json fails with a 500. Namespace-qualified ids
+    // keep every type distinct.
+    options.CustomSchemaIds(SwaggerSchemaId);
+
     options.AddSecurityDefinition("Bearer", new()
     {
         Name = "Authorization",
@@ -135,6 +141,17 @@ app.UseStaticFiles();
 app.MapFallbackToFile("index.html");
 
 app.Run();
+
+static string SwaggerSchemaId(Type type)
+{
+    if (type.IsGenericType)
+    {
+        var name = type.Name[..type.Name.IndexOf('`')];
+        return $"{name}Of{string.Join("And", type.GetGenericArguments().Select(SwaggerSchemaId))}";
+    }
+
+    return (type.FullName ?? type.Name).Replace("HunarLink.", string.Empty).Replace('.', '_').Replace('+', '_');
+}
 
 // Exposed for WebApplicationFactory-based integration tests.
 public partial class Program { }

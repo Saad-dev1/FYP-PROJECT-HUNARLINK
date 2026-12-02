@@ -27,4 +27,13 @@ public interface IRatingRepository
     /// w-provider).
     /// </summary>
     Task<IReadOnlyList<Rating>> GetReceivedRatingsAsync(Guid userId, int take, CancellationToken cancellationToken = default);
+
+    /// <summary>The rating this rater already left on a job, or null. One rating per party per job (UC-10).</summary>
+    Task<Rating?> GetByRaterAsync(Guid serviceRequestId, Guid raterId, CancellationToken cancellationToken = default);
+
+    /// <summary>Which of the given requests the rater has already rated, so My Jobs can show "Rate" only where it applies.</summary>
+    Task<IReadOnlySet<Guid>> GetRatedRequestIdsAsync(Guid raterId, IReadOnlyCollection<Guid> requestIds, CancellationToken cancellationToken = default);
+
+    /// <summary>Persists a new rating and saves immediately, together with any activity staged alongside it.</summary>
+    Task AddAsync(Rating rating, CancellationToken cancellationToken = default);
 }

@@ -3,6 +3,7 @@ using System.Text.Json;
 using FluentValidation;
 using HunarLink.Shared.Exceptions;
 using HunarLink.Shared.Wrappers;
+using Microsoft.EntityFrameworkCore;
 
 namespace HunarLink.Api.Middleware;
 
@@ -43,6 +44,12 @@ public class ExceptionHandlingMiddleware
                 ApiResponse<object>.FailureResponse(
                     "One or more validation errors occurred.",
                     validationEx.Errors.Select(e => e.ErrorMessage).ToList())),
+
+            // Two requests raced on the same row (status change / wallet balance).
+            // The loser's save is rejected; tell the client to refresh and retry.
+            DbUpdateConcurrencyException => (
+                HttpStatusCode.Conflict,
+                ApiResponse<object>.FailureResponse("This was just updated by another action. Refresh and try again.")),
 
             AppException appEx => (
                 appEx.StatusCode,

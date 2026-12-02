@@ -23,4 +23,34 @@ public class SkillProfileRepository : ISkillProfileRepository
             .OrderBy(s => s.CreatedAtUtc)
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<bool> HasAnyAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.SkillProfiles
+            .AsNoTracking()
+            .AnyAsync(s => s.UserId == userId, cancellationToken);
+    }
+
+    public async Task<SkillProfile?> GetTrackedByIdAsync(Guid skillId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.SkillProfiles
+            .FirstOrDefaultAsync(s => s.Id == skillId, cancellationToken);
+    }
+
+    public async Task AddAsync(SkillProfile skill, CancellationToken cancellationToken = default)
+    {
+        await _dbContext.SkillProfiles.AddAsync(skill, cancellationToken);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task RemoveAsync(SkillProfile skill, CancellationToken cancellationToken = default)
+    {
+        _dbContext.SkillProfiles.Remove(skill);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        await _dbContext.SaveChangesAsync(cancellationToken);
+    }
 }

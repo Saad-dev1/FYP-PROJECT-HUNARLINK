@@ -39,6 +39,38 @@ public class WalletRepository : IWalletRepository
             .FirstOrDefaultAsync(w => w.UserId == userId, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<CreditTransaction>> GetTransactionsPageAsync(Guid userId, int skip, int take, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.CreditTransactions
+            .AsNoTracking()
+            .Where(t => t.Wallet!.UserId == userId)
+            .OrderByDescending(t => t.TimestampUtc)
+            .Skip(skip)
+            .Take(take)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<int> CountTransactionsAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.CreditTransactions
+            .AsNoTracking()
+            .CountAsync(t => t.Wallet!.UserId == userId, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<CreditTransaction>> GetTransactionsSinceAsync(Guid userId, DateTime sinceUtc, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.CreditTransactions
+            .AsNoTracking()
+            .Where(t => t.Wallet!.UserId == userId && t.TimestampUtc >= sinceUtc)
+            .OrderBy(t => t.TimestampUtc)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        await _dbContext.SaveChangesAsync(cancellationToken);
+    }
+
     public void AddTransaction(CreditTransaction transaction)
     {
         _dbContext.CreditTransactions.Add(transaction);

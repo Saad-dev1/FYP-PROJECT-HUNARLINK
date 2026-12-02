@@ -6,7 +6,11 @@ export interface LoginRequest {
 }
 
 /** Mirrors HunarLink.Application.Features.Auth.DTOs.UserDto */
-export type UserRole = "Requester" | "Provider" | "Admin";
+/**
+ * Account type. Every normal user is a "Member" who can both request and
+ * provide services; "Admin" is provisioned separately.
+ */
+export type UserRole = "Member" | "Admin";
 
 export interface AuthUser {
   id: string;
@@ -36,7 +40,6 @@ export interface RegisterRequest {
   email: string;
   phone: string;
   password: string;
-  role: Extract<UserRole, "Requester" | "Provider">;
 }
 
 /** Mirrors HunarLink.Application.Features.Auth.DTOs.RegisterResponseDto */

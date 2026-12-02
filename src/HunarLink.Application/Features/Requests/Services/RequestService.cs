@@ -14,6 +14,7 @@ public class RequestService : IRequestService
     private readonly IRatingRepository _ratingRepository;
     private readonly IWalletRepository _walletRepository;
     private readonly IActivityLogRepository _activityLogRepository;
+    private readonly ISkillProfileRepository _skillProfileRepository;
     private readonly ILogger<RequestService> _logger;
 
     public RequestService(
@@ -22,6 +23,7 @@ public class RequestService : IRequestService
         IRatingRepository ratingRepository,
         IWalletRepository walletRepository,
         IActivityLogRepository activityLogRepository,
+        ISkillProfileRepository skillProfileRepository,
         ILogger<RequestService> logger)
     {
         _serviceRequestRepository = serviceRequestRepository;
@@ -29,6 +31,7 @@ public class RequestService : IRequestService
         _ratingRepository = ratingRepository;
         _walletRepository = walletRepository;
         _activityLogRepository = activityLogRepository;
+        _skillProfileRepository = skillProfileRepository;
         _logger = logger;
     }
 
@@ -167,6 +170,7 @@ public class RequestService : IRequestService
         // ---- State transitions (UC-6: assigning closes the request to further bids) ----
         request.Status = ServiceRequestStatus.Assigned;
         request.AssignedBidId = winningBid.Id;
+        request.AssignedAtUtc = now;
         winningBid.Status = BidStatus.Accepted;
         foreach (var other in request.Bids.Where(b => b.Id != winningBid.Id && b.Status == BidStatus.Submitted))
         {
@@ -225,6 +229,7 @@ public class RequestService : IRequestService
         var isOwner = request.RequesterId == currentUserId;
         var alreadyBid = request.Bids.Any(b => b.ProviderId == currentUserId);
         var isOpen = request.Status == ServiceRequestStatus.Open;
+        var hasSkillProfile = await _skillProfileRepository.HasAnyAsync(currentUserId, cancellationToken);
 
         // Only the still-open competing offers, amounts ascending — the "Current
         // bids: 42 · 48 · 50" hint. Identities stay private to the requester.
@@ -249,7 +254,8 @@ public class RequestService : IRequestService
             Status = request.Status.ToString(),
             IsOwner = isOwner,
             AlreadyBid = alreadyBid,
-            CanBid = isOpen && !isOwner && !alreadyBid,
+            HasSkillProfile = hasSkillProfile,
+            CanBid = isOpen && !isOwner && !alreadyBid && hasSkillProfile,
             CurrentBids = currentBids,
             Standing = new ProviderStandingDto
             {
@@ -277,6 +283,13 @@ public class RequestService : IRequestService
         if (serviceRequest.Status != ServiceRequestStatus.Open)
         {
             throw new ConflictAppException("This request is no longer open for bids.");
+        }
+
+        // Offering a service means having a skill profile (FR-2): a member
+        // with no listed skills can request but not bid.
+        if (!await _skillProfileRepository.HasAnyAsync(providerId, cancellationToken))
+        {
+            throw new AppException("Add at least one skill to your profile before bidding on requests.");
         }
 
         // One bid per provider, per request (SRS UC-5; also a unique index on
@@ -375,6 +388,8 @@ public class RequestService : IRequestService
             AssignedBidId = request.AssignedBidId,
             CreatedAtUtc = request.CreatedAtUtc,
             CanAssign = isOwner && request.Status == ServiceRequestStatus.Open,
+            IsOwner = isOwner,
+            CanCancel = isOwner && request.Status == ServiceRequestStatus.Open,
             Bids = bids
         };
     }

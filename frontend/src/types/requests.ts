@@ -85,6 +85,8 @@ export interface BidContext {
   status: RequestStatus;
   isOwner: boolean;
   alreadyBid: boolean;
+  /** False until the member lists at least one skill on My Profile & Skills. */
+  hasSkillProfile: boolean;
   canBid: boolean;
   currentBids: number[];
   standing: ProviderStanding;
@@ -102,5 +104,8 @@ export interface RequestDetail {
   assignedBidId: string | null;
   createdAtUtc: string;
   canAssign: boolean;
+  isOwner: boolean;
+  /** True for the owner while the request is still Open. */
+  canCancel: boolean;
   bids: BidSummary[];
 }

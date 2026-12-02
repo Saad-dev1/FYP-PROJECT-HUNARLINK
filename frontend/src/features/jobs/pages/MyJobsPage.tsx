@@ -75,7 +75,7 @@ export function MyJobsPage() {
   ];
 
   return (
-    <AppShell active="My jobs" title="My jobs" subtitle="Bids placed and assigned work.">
+    <AppShell active="My jobs" title="My jobs" subtitle="Requests you posted and work you provide, in one place.">
       {isLoading && <div className={`${styles.card} ${styles.skeleton}`} style={{ height: 280 }} aria-hidden="true" />}
 
       {!isLoading && error && (
@@ -129,7 +129,7 @@ export function MyJobsPage() {
                   <thead>
                     <tr>
                       <th>Job</th>
-                      <th>Counterparty</th>
+                      <th>With</th>
                       <th>Credits</th>
                       <th>Status</th>
                       <th />
@@ -144,12 +144,15 @@ export function MyJobsPage() {
                             <Link to={`/requests/${row.requestId}`} className={styles.jobTitle}>
                               {row.title}
                             </Link>
+                            <span className={row.role === "Requester" ? styles.roleTagRequest : styles.roleTagProvide}>
+                              {row.role === "Requester" ? "You requested" : "You're providing"}
+                            </span>
                           </td>
-                          <td>{row.counterparty}</td>
-                          <td>
+                          <td data-label="With">{row.counterparty}</td>
+                          <td data-label="Credits">
                             <Coin value={row.credits} />
                           </td>
-                          <td>
+                          <td data-label="Status">
                             <StatusPill tone={pill.tone}>{pill.label}</StatusPill>
                           </td>
                           <td className={styles.actionCell}>
@@ -163,16 +166,17 @@ export function MyJobsPage() {
                                 {withdrawingBidId === row.bidId ? "Withdrawing…" : "Withdraw"}
                               </button>
                             )}
-                            {tab === "active" && (
-                              <span className={styles.actionDisabled} title="Job tracking is coming soon.">
+                            {tab === "active" && (row.status === "Assigned" || row.status === "InProgress") && (
+                              <Link to={`/jobs/${row.requestId}`} className={styles.actionLink}>
                                 Update status
-                              </span>
+                              </Link>
                             )}
-                            {tab === "completed" && (
-                              <span className={styles.actionDisabled} title="Rating is coming soon.">
+                            {tab === "completed" && row.canRate && (
+                              <Link to={`/jobs/${row.requestId}/rate`} className={styles.actionLink}>
                                 Rate
-                              </span>
+                              </Link>
                             )}
+                            {tab === "completed" && row.hasRated && <span className={styles.ratedTag}>Rated ✓</span>}
                           </td>
                         </tr>
                       );

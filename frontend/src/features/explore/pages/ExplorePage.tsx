@@ -2,8 +2,15 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { AppShell } from "../../../components/layout/AppShell";
 import { Coin } from "../../../components/ui/Coin";
-import { Chip } from "../../../components/ui/Chip";
-import { IconFilter, IconSearch } from "../../../components/layout/icons";
+import { CategoryGlyph, CategoryIcon } from "../../../components/ui/CategoryIcon";
+import {
+  IconArrowRight,
+  IconCalendar,
+  IconFilter,
+  IconMapPin,
+  IconSearch,
+  IconTag,
+} from "../../../components/layout/icons";
 import { getExploreFilters, getExploreRequests } from "../../../api/exploreApi";
 import { extractErrorMessage } from "../../../api/httpClient";
 import { timeAgo } from "../../../utils/formatTime";
@@ -20,6 +27,7 @@ export function ExplorePage() {
   const routerLocation = useLocation();
   const initialSearch = (routerLocation.state as LocationState | null)?.search ?? "";
 
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [filters, setFilters] = useState<ExploreFilters>({ categories: [], locations: [] });
   const [requests, setRequests] = useState<ExploreRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -106,20 +114,59 @@ export function ExplorePage() {
       title="Explore open requests"
       subtitle="Filtered by predefined demo areas — no live GPS."
     >
+      <div className={styles.resultsHeader}>
+        <p className={styles.resultCount}>
+          {isLoading ? "Loading…" : `${requests.length} open ${requests.length === 1 ? "request" : "requests"}`}
+        </p>
+        <div className={styles.headerActions}>
+          {hasActiveFilters && !isLoading && (
+            <button type="button" className={styles.clearButton} onClick={clearFilters}>
+              Clear filters
+            </button>
+          )}
+          <button
+            type="button"
+            className={styles.filterToggle}
+            onClick={() => setFiltersOpen((open) => !open)}
+            aria-expanded={filtersOpen}
+            aria-controls="explore-filters"
+          >
+            {filtersOpen ? "Hide filters" : hasActiveFilters ? "Filters ●" : "Filters"}
+          </button>
+        </div>
+      </div>
+
+      <div className={styles.tabs} role="tablist" aria-label="Category">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={categoryId === undefined}
+          className={categoryId === undefined ? styles.tabActive : styles.tab}
+          onClick={() => setCategoryId(undefined)}
+        >
+          All requests
+        </button>
+        {filters.categories.map((category) => {
+          const selected = categoryId === category.id;
+          return (
+            <button
+              key={category.id}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              className={selected ? styles.tabActive : styles.tab}
+              onClick={() => setCategoryId(selected ? undefined : category.id)}
+            >
+              <CategoryGlyph name={category.name} size={14} />
+              {category.name}
+            </button>
+          );
+        })}
+      </div>
+
       <div className={styles.grid}>
         {/* ---------- Results ---------- */}
         <div className={styles.results}>
-          <div className={styles.resultsHeader}>
-            <p className={styles.resultCount}>
-              {isLoading ? "Loading…" : `${requests.length} open ${requests.length === 1 ? "request" : "requests"}`}
-            </p>
-            {hasActiveFilters && !isLoading && (
-              <button type="button" className={styles.clearButton} onClick={clearFilters}>
-                Clear filters
-              </button>
-            )}
-          </div>
-
           {isLoading && (
             <div aria-hidden="true">
               {Array.from({ length: 3 }).map((_, i) => (
@@ -153,28 +200,35 @@ export function ExplorePage() {
             !error &&
             requests.map((request) => (
               <article key={request.id} className={`${styles.card} ${styles.requestCard}`}>
+                <CategoryIcon name={request.category} />
                 <div className={styles.requestBody}>
                   <h3 className={styles.requestTitle}>{request.title}</h3>
                   <p className={styles.requestDesc}>{request.description}</p>
-                  <div className={styles.chipRow}>
-                    <Chip as="span" tone="skill">
+                  <div className={styles.metaRow}>
+                    <span className={styles.metaItem}>
+                      <IconMapPin width={13} height={13} />
                       {request.area}
-                    </Chip>
-                    <Chip as="span" tone="muted">
+                    </span>
+                    <span className={styles.metaItem}>
+                      <IconTag width={13} height={13} />
                       {request.category}
-                    </Chip>
-                    <Chip as="span" tone="muted">
+                    </span>
+                    <span className={styles.metaItem}>
+                      <IconCalendar width={13} height={13} />
+                      {timeAgo(request.createdAtUtc)}
+                    </span>
+                    <span className={request.bidCount === 0 ? styles.bidsNone : styles.bidsSome}>
                       {request.bidCount === 0
                         ? "No bids yet"
                         : `${request.bidCount} ${request.bidCount === 1 ? "bid" : "bids"}`}
-                    </Chip>
-                    <span className={styles.postedAt}>{timeAgo(request.createdAtUtc)}</span>
+                    </span>
                   </div>
                 </div>
                 <div className={styles.requestAside}>
                   <Coin value={request.creditBudget} size="lg" />
                   <Link to={`/requests/${request.id}/bid`} className={styles.bidButton}>
                     Place bid
+                    <IconArrowRight width={14} height={14} />
                   </Link>
                 </div>
               </article>
@@ -182,7 +236,7 @@ export function ExplorePage() {
         </div>
 
         {/* ---------- Filter panel ---------- */}
-        <aside className={styles.filterPanel}>
+        <aside id="explore-filters" className={`${styles.filterPanel} ${filtersOpen ? styles.filterPanelOpen : ""}`}>
           <div className={styles.filterHeader}>
             <IconFilter width={15} height={15} />
             <h2 className={styles.filterTitle}>Filters</h2>
@@ -224,28 +278,6 @@ export function ExplorePage() {
                 </option>
               ))}
             </select>
-          </div>
-
-          <div className={styles.field}>
-            <span className={styles.label}>Category</span>
-            <div className={styles.chipColumn}>
-              <Chip tone={categoryId === undefined ? "skill" : "muted"} selected={categoryId === undefined} onClick={() => setCategoryId(undefined)}>
-                All categories
-              </Chip>
-              {filters.categories.map((category) => {
-                const selected = categoryId === category.id;
-                return (
-                  <Chip
-                    key={category.id}
-                    tone={selected ? "skill" : "muted"}
-                    selected={selected}
-                    onClick={() => setCategoryId(selected ? undefined : category.id)}
-                  >
-                    {category.name}
-                  </Chip>
-                );
-              })}
-            </div>
           </div>
 
           <div className={styles.field} style={{ marginBottom: 0 }}>

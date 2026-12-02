@@ -22,7 +22,6 @@ export function RegisterPage() {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [role, setRole] = useState<RegisterRequest["role"]>("Requester");
 
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -58,7 +57,7 @@ export function RegisterPage() {
 
     setIsSubmitting(true);
     try {
-      const result = await register({ fullName: fullName.trim(), email: email.trim(), phone: phone.trim(), password, role });
+      const result = await register({ fullName: fullName.trim(), email: email.trim(), phone: phone.trim(), password });
       navigate("/verify", {
         state: {
           emailOrPhone: result.emailOrPhone,
@@ -78,7 +77,7 @@ export function RegisterPage() {
     <AuthLayout
       eyebrow="Step 1 of 2"
       heroHeadline="Create your account"
-      heroBody="Takes about a minute. We'll verify your number with a 4-digit code next."
+      heroBody="Takes about a minute. Verify with a 4-digit code and start with 100 welcome credits."
       step={{ current: 1, total: 2 }}
     >
       <h1 className={authFormStyles.title}>Create your account</h1>
@@ -144,30 +143,6 @@ export function RegisterPage() {
           >
             {showPassword ? "Hide" : "Show"}
           </button>
-        </div>
-
-        <div className={styles.roleField}>
-          <label className={styles.roleLabel}>Primary role</label>
-          <div className={styles.roleRow}>
-            <button
-              type="button"
-              className={role === "Requester" ? styles.roleCardSelected : styles.roleCard}
-              onClick={() => setRole("Requester")}
-              disabled={isSubmitting}
-            >
-              <h3>Requester</h3>
-              <p>Post jobs, spend credits</p>
-            </button>
-            <button
-              type="button"
-              className={role === "Provider" ? styles.roleCardSelected : styles.roleCard}
-              onClick={() => setRole("Provider")}
-              disabled={isSubmitting}
-            >
-              <h3>Provider</h3>
-              <p>Bid on jobs, earn credits</p>
-            </button>
-          </div>
         </div>
 
         <Button type="submit" fullWidth isLoading={isSubmitting}>

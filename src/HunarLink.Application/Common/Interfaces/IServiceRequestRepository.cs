@@ -39,6 +39,16 @@ public interface IServiceRequestRepository
         Guid excludeRequesterId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Credits currently held in escrow for the requester: the accepted bid
+    /// amounts of their Assigned / InProgress jobs. Debited at assignment, not
+    /// yet released to the provider.
+    /// </summary>
+    Task<decimal> SumEscrowHeldAsync(Guid requesterId, CancellationToken cancellationToken = default);
+
+    /// <summary>How many requests the user has posted in total (any status), for their profile stats.</summary>
+    Task<int> CountPostedByRequesterAsync(Guid requesterId, CancellationToken cancellationToken = default);
+
     /// <summary>Persists a newly posted request (FR-3) and saves immediately.</summary>
     Task AddAsync(ServiceRequest request, CancellationToken cancellationToken = default);
 
@@ -95,6 +105,14 @@ public interface IServiceRequestRepository
 
     /// <summary>Completed requests a requester posted, with Bids (and each Provider) loaded — the My Jobs "Completed" tab, requester side.</summary>
     Task<IReadOnlyList<ServiceRequest>> GetCompletedByRequesterAsync(Guid requesterId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// A single request with Requester, Category, Location and Bids (each with
+    /// its Provider) loaded and change-tracking on, for the Job Tracking
+    /// workflow (start / mark done / confirm) so the status change and credit
+    /// release commit in one unit of work. Null when it doesn't exist.
+    /// </summary>
+    Task<ServiceRequest?> GetForTrackingAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>A single bid, tracked, with its ServiceRequest loaded, for the withdraw workflow. Null when it doesn't exist.</summary>
     Task<Bid?> GetBidForWithdrawAsync(Guid bidId, CancellationToken cancellationToken = default);

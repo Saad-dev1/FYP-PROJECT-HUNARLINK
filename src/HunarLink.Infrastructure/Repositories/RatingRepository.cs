@@ -55,6 +55,38 @@ public class RatingRepository : IRatingRepository
         return grouped.ToDictionary(x => x.RateeId, x => (x.Average, x.Count));
     }
 
+    public async Task<Rating?> GetByRaterAsync(Guid serviceRequestId, Guid raterId, CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Ratings
+            .AsNoTracking()
+            .FirstOrDefaultAsync(r => r.ServiceRequestId == serviceRequestId && r.RaterId == raterId, cancellationToken);
+    }
+
+    public async Task<IReadOnlySet<Guid>> GetRatedRequestIdsAsync(
+        Guid raterId,
+        IReadOnlyCollection<Guid> requestIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (requestIds.Count == 0)
+        {
+            return new HashSet<Guid>();
+        }
+
+        var ids = await _dbContext.Ratings
+            .AsNoTracking()
+            .Where(r => r.RaterId == raterId && requestIds.Contains(r.ServiceRequestId))
+            .Select(r => r.ServiceRequestId)
+            .ToListAsync(cancellationToken);
+
+        return ids.ToHashSet();
+    }
+
+    public async Task AddAsync(Rating rating, CancellationToken cancellationToken = default)
+    {
+        await _dbContext.Ratings.AddAsync(rating, cancellationToken);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Rating>> GetReceivedRatingsAsync(Guid userId, int take, CancellationToken cancellationToken = default)
     {
         return await _dbContext.Ratings

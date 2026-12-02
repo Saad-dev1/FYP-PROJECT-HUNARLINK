@@ -82,15 +82,11 @@ export function useAuth(): AuthContextValue {
   return context;
 }
 
-/** Maps a role to its dashboard route (SRS UC-2: "redirected to role-based dashboard"). */
+/**
+ * Maps a role to its landing route. Admins go to the admin panel; every other
+ * account (including sessions stored before Requester/Provider were merged
+ * into Member) lands on the shared dashboard.
+ */
 export function dashboardPathForRole(role: AuthUser["role"]): string {
-  switch (role) {
-    case "Admin":
-      return "/admin";
-    case "Provider":
-      return "/provider/dashboard";
-    case "Requester":
-    default:
-      return "/dashboard";
-  }
+  return role === "Admin" ? "/admin" : "/dashboard";
 }

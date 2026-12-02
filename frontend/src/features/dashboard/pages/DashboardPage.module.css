@@ -91,6 +91,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   margin-bottom: 16px;
 }
 
@@ -162,6 +164,13 @@ a.requestRow:hover {
 
 a.requestRow:hover .requestTitle {
   color: var(--indigo-700);
+}
+
+.rowLeft {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
 }
 
 .requestInfo {

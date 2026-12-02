@@ -29,7 +29,14 @@ public class BidContextDto
     /// <summary>True when the caller has already bid (one bid per provider, per request).</summary>
     public bool AlreadyBid { get; set; }
 
-    /// <summary>True only when the request is Open, the caller isn't the owner, and hasn't bid yet.</summary>
+    /// <summary>
+    /// False when the caller has no skill profile yet. Offering services (bidding)
+    /// is a matter of having at least one listed skill (FR-2), so the client
+    /// sends them to My Profile &amp; Skills to add one.
+    /// </summary>
+    public bool HasSkillProfile { get; set; }
+
+    /// <summary>True only when the request is Open, the caller isn't the owner, hasn't bid yet, and has a skill profile.</summary>
     public bool CanBid { get; set; }
 
     /// <summary>

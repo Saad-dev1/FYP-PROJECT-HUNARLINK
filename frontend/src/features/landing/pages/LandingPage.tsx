@@ -1,5 +1,7 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../../../components/ui/Button";
+import { getPlatformStats, type PlatformStats } from "../../../api/publicApi";
 import styles from "./LandingPage.module.css";
 
 const STEPS = [
@@ -11,10 +13,26 @@ const STEPS = [
 /**
  * Public marketing/landing screen (w-landing). This is the first thing a
  * signed-out visitor sees at "/" — Login and Register are one tap away.
- * The activity numbers are illustrative placeholders (no public stats
- * endpoint exists yet); swap for a real count once one does.
+ * The activity numbers are live counts from the public stats endpoint; the
+ * row stays hidden if they can't be loaded rather than showing made-up figures.
  */
 export function LandingPage() {
+  const [stats, setStats] = useState<PlatformStats | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getPlatformStats()
+      .then((value) => {
+        if (!cancelled) setStats(value);
+      })
+      .catch(() => {
+        // Marketing numbers are optional; the page works without them.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   return (
     <div className={styles.page}>
       <section className={styles.hero}>
@@ -35,21 +53,23 @@ export function LandingPage() {
           community credits — no money changes hands.
         </p>
 
-        <div className={styles.statsRow}>
-          <div className={styles.statItem}>
-            <span className={styles.statDot} aria-hidden="true" />
-            <span className={styles.statNumber}>1,204</span>
-            <p className={styles.statLabel}>active members</p>
+        {stats && (
+          <div className={styles.statsRow}>
+            <div className={styles.statItem}>
+              <span className={styles.statDot} aria-hidden="true" />
+              <span className={styles.statNumber}>{stats.activeMembers.toLocaleString()}</span>
+              <p className={styles.statLabel}>{stats.activeMembers === 1 ? "active member" : "active members"}</p>
+            </div>
+            <div className={styles.statItem}>
+              <span className={styles.statNumber}>{stats.openRequests.toLocaleString()}</span>
+              <p className={styles.statLabel}>{stats.openRequests === 1 ? "open request" : "open requests"}</p>
+            </div>
+            <div className={styles.statItem}>
+              <span className={styles.statNumberGold}>{stats.bidsPlaced.toLocaleString()}</span>
+              <p className={styles.statLabel}>{stats.bidsPlaced === 1 ? "bid placed" : "bids placed"}</p>
+            </div>
           </div>
-          <div className={styles.statItem}>
-            <span className={styles.statNumber}>312</span>
-            <p className={styles.statLabel}>open requests</p>
-          </div>
-          <div className={styles.statItem}>
-            <span className={styles.statNumberGold}>876</span>
-            <p className={styles.statLabel}>bids placed</p>
-          </div>
-        </div>
+        )}
       </section>
 
       <section className={styles.ctaPanel}>

@@ -25,7 +25,7 @@ public class DashboardController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Get(CancellationToken cancellationToken)
     {
-        var result = await _dashboardService.GetDashboardAsync(User.GetUserId(), User.GetRole(), cancellationToken);
+        var result = await _dashboardService.GetDashboardAsync(User.GetUserId(), cancellationToken);
 
         return Ok(ApiResponse<DashboardResponseDto>.SuccessResponse(result));
     }

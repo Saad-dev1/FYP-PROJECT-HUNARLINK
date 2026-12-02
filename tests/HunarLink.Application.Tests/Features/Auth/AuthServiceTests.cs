@@ -1,4 +1,5 @@
 using FluentAssertions;
+using HunarLink.Application.Common;
 using HunarLink.Application.Common.Interfaces;
 using HunarLink.Application.Features.Auth.DTOs;
 using HunarLink.Application.Features.Auth.Services;
@@ -14,6 +15,7 @@ namespace HunarLink.Application.Tests.Features.Auth;
 public class AuthServiceTests
 {
     private readonly Mock<IUserRepository> _userRepository = new();
+    private readonly Mock<IWalletRepository> _walletRepository = new();
     private readonly Mock<IPasswordHasher> _passwordHasher = new();
     private readonly Mock<IJwtTokenGenerator> _jwtTokenGenerator = new();
     private readonly Mock<ILogger<AuthService>> _logger = new();
@@ -21,10 +23,10 @@ public class AuthServiceTests
 
     public AuthServiceTests()
     {
-        _sut = new AuthService(_userRepository.Object, _passwordHasher.Object, _jwtTokenGenerator.Object, _logger.Object);
+        _sut = new AuthService(_userRepository.Object, _walletRepository.Object, _passwordHasher.Object, _jwtTokenGenerator.Object, _logger.Object);
     }
 
-    private static User ActiveVerifiedUser(UserRole role = UserRole.Requester) => new()
+    private static User ActiveVerifiedUser(UserRole role = UserRole.Member) => new()
     {
         Id = Guid.NewGuid(),
         FullName = "Ayesha Khan",
@@ -47,7 +49,7 @@ public class AuthServiceTests
 
         result.AccessToken.Should().Be("fake-jwt");
         result.User.Email.Should().Be(user.Email);
-        result.User.Role.Should().Be("Requester");
+        result.User.Role.Should().Be("Member");
     }
 
     [Fact]
@@ -96,8 +98,7 @@ public class AuthServiceTests
             FullName = "New User",
             Email = "new@example.com",
             Phone = "03001234567",
-            Password = "Passw0rd!",
-            Role = "Requester"
+            Password = "Passw0rd!"
         };
 
         var result = await _sut.RegisterAsync(request);
@@ -105,7 +106,7 @@ public class AuthServiceTests
         result.EmailOrPhone.Should().Be("new@example.com");
         result.OtpExpiresAtUtc.Should().BeAfter(DateTime.UtcNow);
         _userRepository.Verify(r => r.AddAsync(
-            It.Is<User>(u => !u.IsEmailVerified && u.OtpCode != null && u.Wallet != null),
+            It.Is<User>(u => !u.IsEmailVerified && u.OtpCode != null && u.Wallet != null && u.Role == UserRole.Member),
             default), Times.Once);
     }
 
@@ -119,8 +120,7 @@ public class AuthServiceTests
             FullName = "Ayesha Khan",
             Email = "ayesha@example.com",
             Phone = "03001234567",
-            Password = "Passw0rd!",
-            Role = "Requester"
+            Password = "Passw0rd!"
         });
 
         await act.Should().ThrowAsync<ConflictAppException>();
@@ -141,6 +141,98 @@ public class AuthServiceTests
         result.AccessToken.Should().Be("fake-jwt");
         user.IsEmailVerified.Should().BeTrue();
         user.OtpCode.Should().BeNull();
+    }
+
+    private Wallet WalletFor(User user, decimal balance = 0m)
+    {
+        var wallet = new Wallet { Id = Guid.NewGuid(), UserId = user.Id, Balance = balance };
+        _walletRepository.Setup(w => w.GetTrackedByUserIdAsync(user.Id, It.IsAny<CancellationToken>())).ReturnsAsync(wallet);
+        return wallet;
+    }
+
+    private User UnverifiedUserWithOtp()
+    {
+        var user = ActiveVerifiedUser();
+        user.IsEmailVerified = false;
+        user.OtpCode = "1234";
+        user.OtpExpiresAtUtc = DateTime.UtcNow.AddMinutes(5);
+        _userRepository.Setup(r => r.GetByEmailOrPhoneAsync(user.Email, default)).ReturnsAsync(user);
+        _jwtTokenGenerator.Setup(j => j.GenerateToken(user)).Returns(("fake-jwt", DateTime.UtcNow.AddHours(1)));
+        return user;
+    }
+
+    [Fact]
+    public async Task VerifyOtpAsync_FirstVerification_GrantsWelcomeCreditsWithALedgerEntry()
+    {
+        var user = UnverifiedUserWithOtp();
+        var wallet = WalletFor(user);
+
+        await _sut.VerifyOtpAsync(new VerifyOtpRequestDto { EmailOrPhone = user.Email, Code = "1234" });
+
+        wallet.Balance.Should().Be(CreditPolicy.WelcomeCredits);
+        user.WelcomeCreditsGrantedAtUtc.Should().NotBeNull();
+        _walletRepository.Verify(w => w.AddTransaction(It.Is<CreditTransaction>(t =>
+            t.WalletId == wallet.Id &&
+            t.Type == CreditTransactionType.AdminAdjustment &&
+            t.Amount == CreditPolicy.WelcomeCredits &&
+            t.Description == "Welcome credits")), Times.Once);
+        // Verification and the grant commit in the same save.
+        _userRepository.Verify(r => r.SaveChangesAsync(default), Times.Once);
+    }
+
+    [Fact]
+    public async Task VerifyOtpAsync_WhenAlreadyGranted_NeverPaysTwice()
+    {
+        var user = UnverifiedUserWithOtp();
+        user.WelcomeCreditsGrantedAtUtc = DateTime.UtcNow.AddDays(-1);
+        var wallet = WalletFor(user, balance: 70m);
+
+        await _sut.VerifyOtpAsync(new VerifyOtpRequestDto { EmailOrPhone = user.Email, Code = "1234" });
+
+        wallet.Balance.Should().Be(70m);
+        _walletRepository.Verify(w => w.AddTransaction(It.IsAny<CreditTransaction>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task VerifyOtpAsync_WithWrongCode_GrantsNothing()
+    {
+        var user = UnverifiedUserWithOtp();
+        var wallet = WalletFor(user);
+
+        var act = () => _sut.VerifyOtpAsync(new VerifyOtpRequestDto { EmailOrPhone = user.Email, Code = "0000" });
+
+        await act.Should().ThrowAsync<UnauthorizedAppException>();
+        wallet.Balance.Should().Be(0m);
+        user.WelcomeCreditsGrantedAtUtc.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ResetPasswordAsync_ForAnAlreadyVerifiedMember_DoesNotGrantWelcomeCredits()
+    {
+        var user = ActiveVerifiedUser();
+        user.OtpCode = "1234";
+        user.OtpExpiresAtUtc = DateTime.UtcNow.AddMinutes(5);
+        _userRepository.Setup(r => r.GetByEmailOrPhoneAsync(user.Email, default)).ReturnsAsync(user);
+        _passwordHasher.Setup(p => p.Hash("NewPassw0rd!")).Returns("new-hash");
+        var wallet = WalletFor(user, balance: 240m);
+
+        await _sut.ResetPasswordAsync(new ResetPasswordRequestDto { EmailOrPhone = user.Email, Code = "1234", NewPassword = "NewPassw0rd!" });
+
+        wallet.Balance.Should().Be(240m);
+        _walletRepository.Verify(w => w.AddTransaction(It.IsAny<CreditTransaction>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ResetPasswordAsync_ForAnUnverifiedNewAccount_GrantsWelcomeCreditsOnce()
+    {
+        var user = UnverifiedUserWithOtp();
+        _passwordHasher.Setup(p => p.Hash("NewPassw0rd!")).Returns("new-hash");
+        var wallet = WalletFor(user);
+
+        await _sut.ResetPasswordAsync(new ResetPasswordRequestDto { EmailOrPhone = user.Email, Code = "1234", NewPassword = "NewPassw0rd!" });
+
+        wallet.Balance.Should().Be(CreditPolicy.WelcomeCredits);
+        user.WelcomeCreditsGrantedAtUtc.Should().NotBeNull();
     }
 
     [Fact]
