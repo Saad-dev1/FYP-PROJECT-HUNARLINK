@@ -340,3 +340,19 @@ a.requestRow:hover .requestTitle {
     transform: translateX(100%);
   }
 }
+
+/* On phones the credits + status drop under the title so it isn't squeezed. */
+@media (max-width: 560px) {
+  .requestRow {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .rowLeft {
+    flex: 1 1 100%;
+  }
+
+  .requestRight {
+    padding-left: 58px;
+  }
+}

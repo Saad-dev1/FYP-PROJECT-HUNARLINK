@@ -1,25 +1,31 @@
 .digitRow {
   display: flex;
   gap: 12px;
-  margin-bottom: 18px;
+  margin-bottom: 20px;
 }
 
 .digitInput {
-  width: 56px;
-  height: 60px;
+  flex: 1;
+  min-width: 0;
+  height: 64px;
   text-align: center;
-  font-size: 22px;
+  font-size: 24px;
   font-weight: 700;
   font-family: var(--font-mono);
   border: 1px solid var(--ink-150);
   border-radius: var(--r-md);
-  background: #fff;
+  background: var(--ink-50);
   color: var(--ink-900);
   outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.digitInput:hover:not(:disabled) {
+  border-color: var(--ink-300);
 }
 
 .digitInput:focus {
+  background: #fff;
   border-color: var(--indigo-500);
   box-shadow: var(--shadow-focus);
 }
@@ -28,6 +34,7 @@
   font-size: 13.5px;
   color: var(--ink-700);
   margin-bottom: 24px;
+  text-align: center;
 }
 
 .mono {
@@ -40,4 +47,5 @@
   color: var(--green-700);
   margin-top: -14px;
   margin-bottom: 18px;
+  text-align: center;
 }

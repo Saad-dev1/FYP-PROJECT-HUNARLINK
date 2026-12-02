@@ -1,11 +1,17 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
-import { AuthLayout } from "../components/AuthLayout";
+import { AuthLayout, type AuthHighlight } from "../components/AuthLayout";
+import { CoinIcon, ShieldIcon } from "../components/authIcons";
 import { Button } from "../../../components/ui/Button";
 import { useAuth, dashboardPathForRole } from "../../../context/AuthContext";
 import { extractErrorMessage } from "../../../api/httpClient";
 import authFormStyles from "../components/AuthForm.module.css";
 import styles from "./OtpVerifyPage.module.css";
+
+const highlights: AuthHighlight[] = [
+  { icon: <ShieldIcon />, title: "One account per person", text: "Keeps every member accountable." },
+  { icon: <CoinIcon />, title: "Welcome credits next", text: "Granted as soon as you verify." },
+];
 
 const CODE_LENGTH = 4;
 
@@ -114,8 +120,13 @@ export function OtpVerifyPage() {
   return (
     <AuthLayout
       eyebrow="Step 2 of 2"
-      heroHeadline="Almost there"
+      heroHeadline={
+        <>
+          Almost <em>there</em>
+        </>
+      }
       heroBody="A verified number keeps every account on HunarLink unique and accountable."
+      highlights={highlights}
       step={{ current: 2, total: 2 }}
     >
       <h1 className={authFormStyles.title}>Verify your number</h1>
@@ -166,6 +177,7 @@ export function OtpVerifyPage() {
       <Button
         type="button"
         fullWidth
+        className={authFormStyles.submit}
         isLoading={isSubmitting}
         onClick={() => submitCode(digits.join(""))}
         disabled={digits.some((d) => d === "")}

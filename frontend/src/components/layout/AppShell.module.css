@@ -462,3 +462,10 @@
   color: var(--ink-700);
   margin: 0 0 24px;
 }
+
+/* No keyboard hint on phones, so give the placeholder the full width. */
+@media (max-width: 899px) {
+  .searchBox input {
+    padding-right: 14px;
+  }
+}

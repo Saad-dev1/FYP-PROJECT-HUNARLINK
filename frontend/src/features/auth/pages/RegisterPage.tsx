@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AuthLayout } from "../components/AuthLayout";
+import { AuthLayout, type AuthHighlight } from "../components/AuthLayout";
+import { ArrowIcon, CoinIcon, EyeIcon, LockIcon, MailIcon, PhoneIcon, ShieldIcon, UserIcon } from "../components/authIcons";
 import { TextField } from "../../../components/ui/TextField";
 import { Button } from "../../../components/ui/Button";
 import { useAuth } from "../../../context/AuthContext";
@@ -12,6 +13,11 @@ import styles from "./RegisterPage.module.css";
 type FieldErrors = Partial<Record<keyof RegisterRequest, string>>;
 
 const PHONE_PATTERN = /^03\d{9}$/;
+
+const highlights: AuthHighlight[] = [
+  { icon: <CoinIcon />, title: "100 welcome credits", text: "Start trading skills right away." },
+  { icon: <ShieldIcon />, title: "Verified members only", text: "A 4-digit code keeps accounts real." },
+];
 
 export function RegisterPage() {
   const { register } = useAuth();
@@ -76,8 +82,15 @@ export function RegisterPage() {
   return (
     <AuthLayout
       eyebrow="Step 1 of 2"
-      heroHeadline="Create your account"
+      heroHeadline={
+        <>
+          Create your
+          <br />
+          <em>account</em>
+        </>
+      }
       heroBody="Takes about a minute. Verify with a 4-digit code and start with 100 welcome credits."
+      highlights={highlights}
       step={{ current: 1, total: 2 }}
     >
       <h1 className={authFormStyles.title}>Create your account</h1>
@@ -91,6 +104,8 @@ export function RegisterPage() {
 
       <form onSubmit={handleSubmit} noValidate>
         <TextField
+          tone="soft"
+          leadingIcon={<UserIcon />}
           label="Full name"
           type="text"
           autoComplete="name"
@@ -103,6 +118,8 @@ export function RegisterPage() {
 
         <div className={styles.fieldRow}>
           <TextField
+            tone="soft"
+            leadingIcon={<MailIcon />}
             label="Email"
             type="email"
             autoComplete="email"
@@ -113,6 +130,8 @@ export function RegisterPage() {
             disabled={isSubmitting}
           />
           <TextField
+            tone="soft"
+            leadingIcon={<PhoneIcon />}
             label="Phone"
             type="tel"
             autoComplete="tel"
@@ -124,38 +143,43 @@ export function RegisterPage() {
           />
         </div>
 
-        <div className={styles.passwordField}>
-          <TextField
-            label="Password"
-            type={showPassword ? "text" : "password"}
-            autoComplete="new-password"
-            placeholder="••••••••"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            error={fieldErrors.password}
-            disabled={isSubmitting}
-          />
-          <button
-            type="button"
-            className={styles.showToggle}
-            onClick={() => setShowPassword((v) => !v)}
-            tabIndex={-1}
-          >
-            {showPassword ? "Hide" : "Show"}
-          </button>
-        </div>
+        <TextField
+          tone="soft"
+          leadingIcon={<LockIcon />}
+          label="Password"
+          type={showPassword ? "text" : "password"}
+          autoComplete="new-password"
+          placeholder="At least 8 characters"
+          trailing={
+            <button
+              type="button"
+              className={authFormStyles.eyeToggle}
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+              disabled={isSubmitting}
+            >
+              <EyeIcon off={showPassword} />
+            </button>
+          }
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          error={fieldErrors.password}
+          disabled={isSubmitting}
+        />
 
-        <Button type="submit" fullWidth isLoading={isSubmitting}>
+        <Button type="submit" fullWidth isLoading={isSubmitting} className={authFormStyles.submit}>
           Send verification code
+          <ArrowIcon />
         </Button>
       </form>
 
-      <p className={authFormStyles.footerText}>
-        Already registered?{" "}
-        <Link to="/login" className={authFormStyles.link}>
-          Log in
-        </Link>
-      </p>
+      <div className={authFormStyles.divider}>
+        <span>Already registered?</span>
+      </div>
+      <Link to="/login" className={authFormStyles.altBtn}>
+        Log in
+      </Link>
     </AuthLayout>
   );
 }

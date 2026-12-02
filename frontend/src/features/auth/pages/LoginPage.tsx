@@ -2,8 +2,11 @@ import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { TextField } from "../../../components/ui/TextField";
 import { Button } from "../../../components/ui/Button";
+import { AuthLayout, type AuthHighlight } from "../components/AuthLayout";
+import { ArrowIcon, CoinIcon, EyeIcon, LockIcon, MailIcon, ShieldIcon, SwapIcon } from "../components/authIcons";
 import { useAuth, dashboardPathForRole } from "../../../context/AuthContext";
 import { extractErrorMessage } from "../../../api/httpClient";
+import authFormStyles from "../components/AuthForm.module.css";
 import styles from "./LoginPage.module.css";
 
 interface LocationState {
@@ -12,6 +15,12 @@ interface LocationState {
   notice?: string;
 }
 
+const highlights: AuthHighlight[] = [
+  { icon: <CoinIcon />, title: "Earn with your skills", text: "Help a neighbour, collect credits." },
+  { icon: <SwapIcon />, title: "Spend on what you need", text: "Swap credits for services nearby." },
+  { icon: <ShieldIcon />, title: "Credits held safely", text: "Released only when the job is done." },
+];
+
 export function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
@@ -19,6 +28,7 @@ export function LoginPage() {
 
   const [emailOrPhone, setEmailOrPhone] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [keepMeSignedIn, setKeepMeSignedIn] = useState(true);
   const [fieldErrors, setFieldErrors] = useState<{ emailOrPhone?: string; password?: string }>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -52,94 +62,102 @@ export function LoginPage() {
   }
 
   return (
-    <div className={styles.page}>
-      <section className={styles.hero} aria-hidden="true">
-        <div className={styles.heroGlow} />
-        <div className={styles.heroBrand}>
-          <span className={styles.brandMark}>H</span>
-          <span className={styles.brandName}>HunarLink</span>
+    <AuthLayout
+      eyebrow="Community skill exchange"
+      heroHeadline={
+        <>
+          Good to see
+          <br />
+          you <em>again.</em>
+        </>
+      }
+      heroBody="Your credits, active jobs, and bids are exactly where you left them."
+      highlights={highlights}
+    >
+      <h1 className={authFormStyles.title}>Welcome back</h1>
+      <p className={authFormStyles.subtitle}>Log in to see requests, bids, and your credit balance.</p>
+
+      {notice && (
+        <div className={authFormStyles.formNotice} role="status">
+          {notice}
         </div>
-        <div className={styles.heroCopy}>
-          <h1>
-            Good to see
-            <br />
-            you again.
-          </h1>
-          <p>Your credits, active jobs, and bids are exactly where you left them.</p>
+      )}
+
+      {formError && (
+        <div className={authFormStyles.formError} role="alert">
+          {formError}
         </div>
-      </section>
+      )}
 
-      <section className={styles.formPanel}>
-        <div className={styles.formInner}>
-          <div className={styles.mobileBrand}>
-            <span className={styles.brandMarkSmall}>H</span>
-          </div>
+      <form onSubmit={handleSubmit} noValidate>
+        <TextField
+          tone="soft"
+          label="Email or phone"
+          type="text"
+          autoComplete="username"
+          placeholder="ayesha@example.com"
+          leadingIcon={<MailIcon />}
+          value={emailOrPhone}
+          onChange={(e) => setEmailOrPhone(e.target.value)}
+          error={fieldErrors.emailOrPhone}
+          disabled={isSubmitting}
+        />
+        <TextField
+          tone="soft"
+          label="Password"
+          type={showPassword ? "text" : "password"}
+          autoComplete="current-password"
+          placeholder="Enter your password"
+          leadingIcon={<LockIcon />}
+          trailing={
+            <button
+              type="button"
+              className={authFormStyles.eyeToggle}
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+              disabled={isSubmitting}
+            >
+              <EyeIcon off={showPassword} />
+            </button>
+          }
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          error={fieldErrors.password}
+          disabled={isSubmitting}
+        />
 
-          <h1 className={styles.title}>Welcome back</h1>
-          <p className={styles.subtitle}>Log in to see requests, bids, and your credit balance.</p>
-
-          {notice && (
-            <div className={styles.formNotice} role="status">
-              {notice}
-            </div>
-          )}
-
-          {formError && (
-            <div className={styles.formError} role="alert">
-              {formError}
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} noValidate>
-            <TextField
-              label="Email or phone"
-              type="text"
-              autoComplete="username"
-              placeholder="ayesha@example.com"
-              value={emailOrPhone}
-              onChange={(e) => setEmailOrPhone(e.target.value)}
-              error={fieldErrors.emailOrPhone}
+        <div className={styles.rowBetween}>
+          <label className={styles.checkboxRow}>
+            <input
+              type="checkbox"
+              checked={keepMeSignedIn}
+              onChange={(e) => setKeepMeSignedIn(e.target.checked)}
               disabled={isSubmitting}
             />
-            <TextField
-              label="Password"
-              type="password"
-              autoComplete="current-password"
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              error={fieldErrors.password}
-              disabled={isSubmitting}
-            />
-
-            <div className={styles.rowBetween}>
-              <label className={styles.checkboxRow}>
-                <input
-                  type="checkbox"
-                  checked={keepMeSignedIn}
-                  onChange={(e) => setKeepMeSignedIn(e.target.checked)}
-                  disabled={isSubmitting}
-                />
-                Keep me signed in
-              </label>
-              <Link to="/forgot-password" className={styles.link}>
-                Forgot?
-              </Link>
-            </div>
-
-            <Button type="submit" fullWidth isLoading={isSubmitting}>
-              Log in
-            </Button>
-          </form>
-
-          <p className={styles.footerText}>
-            New here?{" "}
-            <Link to="/register" className={styles.link}>
-              Create an account
-            </Link>
-          </p>
+            Keep me signed in
+          </label>
+          <Link to="/forgot-password" className={authFormStyles.link}>
+            Forgot password?
+          </Link>
         </div>
-      </section>
-    </div>
+
+        <Button type="submit" fullWidth isLoading={isSubmitting} className={authFormStyles.submit}>
+          Log in
+          <ArrowIcon />
+        </Button>
+      </form>
+
+      <div className={authFormStyles.divider}>
+        <span>New to HunarLink?</span>
+      </div>
+      <Link to="/register" className={authFormStyles.altBtn}>
+        Create an account
+      </Link>
+
+      <p className={authFormStyles.secureNote}>
+        <ShieldIcon /> Your sign-in is encrypted and protected.
+      </p>
+    </AuthLayout>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { AuthLayout } from "../../auth/components/AuthLayout";
+import { AuthLayout, type AuthHighlight } from "../../auth/components/AuthLayout";
+import { ArrowIcon, EyeIcon, LockIcon, MailIcon, ShieldIcon } from "../../auth/components/authIcons";
 import { TextField } from "../../../components/ui/TextField";
 import { Button } from "../../../components/ui/Button";
 import { useAuth } from "../../../context/AuthContext";
@@ -9,6 +10,11 @@ import authFormStyles from "../../auth/components/AuthForm.module.css";
 import styles from "./ForgotPasswordPage.module.css";
 
 type Step = "request" | "reset";
+
+const highlights: AuthHighlight[] = [
+  { icon: <MailIcon />, title: "Code on its way", text: "Arrives in under a minute." },
+  { icon: <ShieldIcon />, title: "Your credits stay safe", text: "Nothing changes until you confirm it's you." },
+];
 
 export function ForgotPasswordPage() {
   const { forgotPassword, resetPassword } = useAuth();
@@ -109,11 +115,13 @@ export function ForgotPasswordPage() {
 
   return (
     <AuthLayout
+      eyebrow="Account recovery"
+      highlights={highlights}
       heroHeadline={
         <>
           It happens to
           <br />
-          everyone.
+          <em>everyone.</em>
         </>
       }
       heroBody="Enter your registered email or phone and we'll send a reset code in under a minute."
@@ -131,6 +139,8 @@ export function ForgotPasswordPage() {
 
           <form onSubmit={handleRequest} noValidate>
             <TextField
+              tone="soft"
+              leadingIcon={<MailIcon />}
               label="Email or phone"
               type="text"
               autoComplete="username"
@@ -140,16 +150,18 @@ export function ForgotPasswordPage() {
               error={fieldErrors.emailOrPhone}
               disabled={isSubmitting}
             />
-            <Button type="submit" fullWidth isLoading={isSubmitting}>
+            <Button type="submit" fullWidth isLoading={isSubmitting} className={authFormStyles.submit}>
               Send reset code
+              <ArrowIcon />
             </Button>
           </form>
 
-          <p className={authFormStyles.footerText}>
-            <Link to="/login" className={authFormStyles.link}>
-              ← Back to login
-            </Link>
-          </p>
+          <div className={authFormStyles.divider}>
+            <span>Remembered it?</span>
+          </div>
+          <Link to="/login" className={authFormStyles.altBtn}>
+            Back to login
+          </Link>
         </>
       ) : (
         <>
@@ -167,6 +179,8 @@ export function ForgotPasswordPage() {
 
           <form onSubmit={handleReset} noValidate>
             <TextField
+              tone="soft"
+              leadingIcon={<ShieldIcon />}
               label="Reset code"
               type="text"
               inputMode="numeric"
@@ -179,29 +193,34 @@ export function ForgotPasswordPage() {
               disabled={isSubmitting}
             />
 
-            <div className={styles.passwordField}>
-              <TextField
-                label="New password"
-                type={showPassword ? "text" : "password"}
-                autoComplete="new-password"
-                placeholder="••••••••"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                error={fieldErrors.newPassword}
-                disabled={isSubmitting}
-              />
-              <button
-                type="button"
-                className={styles.showToggle}
-                onClick={() => setShowPassword((v) => !v)}
-                tabIndex={-1}
-              >
-                {showPassword ? "Hide" : "Show"}
-              </button>
-            </div>
+            <TextField
+              tone="soft"
+              leadingIcon={<LockIcon />}
+              label="New password"
+              type={showPassword ? "text" : "password"}
+              autoComplete="new-password"
+              placeholder="At least 8 characters"
+              trailing={
+                <button
+                  type="button"
+                  className={authFormStyles.eyeToggle}
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  disabled={isSubmitting}
+                >
+                  <EyeIcon off={showPassword} />
+                </button>
+              }
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              error={fieldErrors.newPassword}
+              disabled={isSubmitting}
+            />
 
-            <Button type="submit" fullWidth isLoading={isSubmitting}>
+            <Button type="submit" fullWidth isLoading={isSubmitting} className={authFormStyles.submit}>
               Reset password
+              <ArrowIcon />
             </Button>
           </form>
 
@@ -220,11 +239,9 @@ export function ForgotPasswordPage() {
             )}
           </p>
 
-          <p className={authFormStyles.footerText}>
-            <Link to="/login" className={authFormStyles.link}>
-              ← Back to login
-            </Link>
-          </p>
+          <Link to="/login" className={authFormStyles.altBtn}>
+            Back to login
+          </Link>
         </>
       )}
     </AuthLayout>

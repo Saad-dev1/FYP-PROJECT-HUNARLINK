@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { Button } from "../../../components/ui/Button";
+import { ArrowIcon } from "../../auth/components/authIcons";
 import { getPlatformStats, type PlatformStats } from "../../../api/publicApi";
+import authFormStyles from "../../auth/components/AuthForm.module.css";
 import styles from "./LandingPage.module.css";
 
 const STEPS = [
@@ -36,7 +37,8 @@ export function LandingPage() {
   return (
     <div className={styles.page}>
       <section className={styles.hero}>
-        <div className={styles.heroGlow} aria-hidden="true" />
+        <div className={styles.glowA} aria-hidden="true" />
+        <div className={styles.glowB} aria-hidden="true" />
         <div className={styles.brandRow}>
           <span className={styles.brandMark}>H</span>
           <span className={styles.brandName}>HunarLink</span>
@@ -46,7 +48,7 @@ export function LandingPage() {
         <h1 className={styles.headline}>
           Skills traded
           <br />
-          on trust, not cash.
+          on trust, <em>not cash.</em>
         </h1>
         <p className={styles.subhead}>
           Post what you need, get bids from neighbours with real track records, and settle in
@@ -76,18 +78,18 @@ export function LandingPage() {
         <div className={styles.ctaInner}>
           <h2 className={styles.ctaTitle}>Get started</h2>
           <p className={styles.ctaSubtitle}>
-            Join as a requester, a provider, or both — one account covers everything.
+            One account covers everything: request help, offer your skills, or do both.
           </p>
 
-          <Link to="/register" className={styles.blockLink}>
-            <Button fullWidth>Create free account</Button>
+          <Link to="/register" className={styles.primaryLink}>
+            Create free account
+            <ArrowIcon />
           </Link>
-          <Link to="/login" className={styles.blockLink}>
-            <Button variant="secondary" fullWidth>
-              Log in
-            </Button>
+          <Link to="/login" className={authFormStyles.altBtn}>
+            Log in
           </Link>
 
+          <p className={styles.stepsHeading}>How it works</p>
           <div className={styles.stepsList}>
             {STEPS.map((step, index) => (
               <div key={step.title} className={styles.stepRow}>
@@ -99,7 +101,11 @@ export function LandingPage() {
             ))}
           </div>
 
-          <p className={styles.footerCaption}>Karachi · Lahore · Islamabad</p>
+          <ul className={styles.cities} aria-label="Available in">
+            <li>Karachi</li>
+            <li>Lahore</li>
+            <li>Islamabad</li>
+          </ul>
         </div>
       </section>
     </div>
