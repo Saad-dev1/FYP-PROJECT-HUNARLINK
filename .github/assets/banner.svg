@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B1437"/>
+      <stop offset="0.65" stop-color="#1B2A7A"/>
+      <stop offset="1" stop-color="#3B4BD0"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#F2A93B" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#F2A93B" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.2" fill="#FFFFFF" fill-opacity="0.07"/>
+    </pattern>
+  </defs>
+  <rect width="1280" height="320" rx="18" fill="url(#bg)"/>
+  <rect width="1280" height="320" rx="18" fill="url(#dots)"/>
+  <circle cx="1060" cy="150" r="190" fill="url(#glow)"/>
+  <circle cx="1010" cy="140" r="120" fill="#3B4BD0" fill-opacity="0.45" stroke="#8FA0FF" stroke-opacity="0.5"/>
+  <circle cx="1130" cy="215" r="70" fill="#F2A93B" fill-opacity="0.25" stroke="#F2A93B" stroke-opacity="0.6"/>
+  <g transform="translate(948 92)">
+    <circle cx="40" cy="40" r="40" fill="#3B4BD0" stroke="#FFFFFF" stroke-opacity="0.35"/>
+    <circle cx="40" cy="31" r="11" fill="#FFFFFF"/>
+    <path d="M18 62c3-13 12-19 22-19s19 6 22 19z" fill="#FFFFFF"/>
+  </g>
+  <g transform="translate(1088 172)">
+    <circle cx="42" cy="42" r="42" fill="#F2A93B"/>
+    <ellipse cx="42" cy="32" rx="20" ry="7" fill="#FFFFFF"/>
+    <path d="M22 32v10c0 4 9 7 20 7s20-3 20-7V32c0 4-9 7-20 7s-20-3-20-7z" fill="#FFFFFF" fill-opacity="0.85"/>
+    <path d="M22 44v10c0 4 9 7 20 7s20-3 20-7V44c0 4-9 7-20 7s-20-3-20-7z" fill="#FFFFFF" fill-opacity="0.7"/>
+  </g>
+  <path d="M1040 160 q40 -40 80 0" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-dasharray="6 6" stroke-opacity="0.6"/>
+  <text x="70" y="88" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="5" fill="#F2A93B">COMMUNITY CREDIT EXCHANGE</text>
+  <text x="66" y="172" font-family="Georgia, 'Times New Roman', serif" font-size="88" font-weight="700" fill="#FFFFFF">HunarLink</text>
+  <text x="70" y="222" font-family="Georgia, 'Times New Roman', serif" font-size="30" fill="#FFFFFF">Skills traded on trust, <tspan fill="#F2A93B" font-style="italic">not cash.</tspan></text>
+  <text x="70" y="268" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="17" fill="#B9C3FF">Request help · bid with your skills · credits held in escrow · ratings that build reputation</text>
+</svg>
