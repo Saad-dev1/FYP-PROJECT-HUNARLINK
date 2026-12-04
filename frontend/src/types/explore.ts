@@ -8,7 +8,12 @@ export interface ExploreRequest {
   locationId: string;
   area: string;
   creditBudget: number;
+  serviceMode: "Physical" | "Digital";
   bidCount: number;
+  /** Who posted the request. */
+  requesterName: string;
+  /** Your own bid on this request, if you already placed one. */
+  myBidAmount?: number | null;
   createdAtUtc: string;
 }
 

@@ -41,38 +41,82 @@ public class DbSeeder
         await SeedDemoWorldAsync();
     }
 
+    /// <summary>Predefined service areas (area name is unique across cities).</summary>
+    private static readonly (string Area, string City)[] PredefinedLocations =
+    {
+        ("Gulberg", "Lahore"),
+        ("Model Town", "Lahore"),
+        ("DHA", "Lahore"),
+        ("F-10", "Islamabad"),
+        ("Gulshan-e-Iqbal", "Karachi"),
+        ("Clifton", "Karachi"),
+        ("PECHS", "Karachi"),
+        ("Bahadurabad", "Karachi"),
+        ("Gulistan-e-Jauhar", "Karachi"),
+        ("North Nazimabad", "Karachi"),
+        ("Nazimabad", "Karachi"),
+        ("Federal B. Area", "Karachi"),
+        ("Saddar", "Karachi"),
+        ("Korangi", "Karachi"),
+        ("Malir", "Karachi"),
+    };
+
+    /// <summary>Predefined skill categories: digital services and physical trades.</summary>
+    private static readonly string[] PredefinedCategories =
+    {
+        "Home Repair",
+        "Plumbing",
+        "Electrician",
+        "Carpentry",
+        "AC & Appliance Repair",
+        "Painting",
+        "Cleaning",
+        "Delivery",
+        "Tailoring",
+        "Cooking & Catering",
+        "Beauty & Salon",
+        "Car & Bike Repair",
+        "Tutoring",
+        "Design",
+        "IT & Tech Support",
+    };
+
+    // Both lists are additive: anything missing is inserted, nothing existing is
+    // renamed or removed, so an existing database picks up new entries on the
+    // next startup without touching requests or skills that reference old ones.
     private async Task SeedLocationsAsync()
     {
-        if (await _dbContext.Locations.AnyAsync())
+        var existing = await _dbContext.Locations.Select(l => l.AreaName).ToListAsync();
+        var have = new HashSet<string>(existing, StringComparer.OrdinalIgnoreCase);
+
+        var missing = PredefinedLocations
+            .Where(l => !have.Contains(l.Area))
+            .Select(l => new Location { AreaName = l.Area, City = l.City })
+            .ToList();
+        if (missing.Count == 0)
         {
             return;
         }
 
-        _dbContext.Locations.AddRange(
-            new Location { AreaName = "Gulberg", City = "Lahore" },
-            new Location { AreaName = "Model Town", City = "Lahore" },
-            new Location { AreaName = "DHA", City = "Lahore" },
-            new Location { AreaName = "Gulshan-e-Iqbal", City = "Karachi" },
-            new Location { AreaName = "F-10", City = "Islamabad" });
-
+        _dbContext.Locations.AddRange(missing);
         await _dbContext.SaveChangesAsync();
     }
 
     private async Task SeedCategoriesAsync()
     {
-        if (await _dbContext.Categories.AnyAsync())
+        var existing = await _dbContext.Categories.Select(c => c.Name).ToListAsync();
+        var have = new HashSet<string>(existing, StringComparer.OrdinalIgnoreCase);
+
+        var missing = PredefinedCategories
+            .Where(name => !have.Contains(name))
+            .Select(name => new Category { Name = name })
+            .ToList();
+        if (missing.Count == 0)
         {
             return;
         }
 
-        _dbContext.Categories.AddRange(
-            new Category { Name = "Home Repair" },
-            new Category { Name = "Tutoring" },
-            new Category { Name = "Design" },
-            new Category { Name = "IT & Tech Support" },
-            new Category { Name = "Cleaning" },
-            new Category { Name = "Delivery" });
-
+        _dbContext.Categories.AddRange(missing);
         await _dbContext.SaveChangesAsync();
     }
 

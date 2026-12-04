@@ -29,6 +29,9 @@ public class ServiceRequest : BaseEntity
 
     public ServiceRequestStatus Status { get; set; } = ServiceRequestStatus.Open;
 
+    /// <summary>On-site (Physical) or remote (Digital). Physical jobs use a visit charge and an arrival code.</summary>
+    public ServiceMode ServiceMode { get; set; } = ServiceMode.Physical;
+
     public Guid? AssignedBidId { get; set; }
     public Bid? AssignedBid { get; set; }
 
@@ -59,6 +62,30 @@ public class ServiceRequest : BaseEntity
 
     /// <summary>Optional reason the canceller gave.</summary>
     public string? CancellationReason { get; set; }
+
+    // ---- On-site visit (Physical jobs only) ----
+
+    /// <summary>4-digit code shown to the requester; the provider enters it on arrival to prove the visit.</summary>
+    public string? ArrivalCode { get; set; }
+
+    /// <summary>When the provider entered the correct arrival code. Unlocks the visit charge and a revised quote.</summary>
+    public DateTime? ArrivedAtUtc { get; set; }
+
+    // ---- Revised quote (one per job, sent after inspecting on site) ----
+
+    /// <summary>The credit amount the provider proposed after inspecting.</summary>
+    public decimal? RevisedCreditAmount { get; set; }
+
+    /// <summary>The agreed amount before the revision, kept for the record.</summary>
+    public decimal? OriginalCreditAmount { get; set; }
+
+    public string? RevisionReason { get; set; }
+
+    public QuoteRevisionStatus? RevisionStatus { get; set; }
+
+    public DateTime? RevisionRequestedAtUtc { get; set; }
+
+    public DateTime? RevisionRespondedAtUtc { get; set; }
 
     public ICollection<Bid> Bids { get; set; } = new List<Bid>();
     public ICollection<Rating> Ratings { get; set; } = new List<Rating>();

@@ -56,6 +56,16 @@ public class TrackingService : ITrackingService
                 : $"This job can't be started: it is {request.Status}.");
         }
 
+        if (NeedsArrival(request))
+        {
+            throw new ConflictAppException("Enter the arrival code from the requester before starting.");
+        }
+
+        if (request.RevisionStatus == QuoteRevisionStatus.Pending)
+        {
+            throw new ConflictAppException("Wait for the requester to answer your revised quote.");
+        }
+
         var now = DateTime.UtcNow;
         request.Status = ServiceRequestStatus.InProgress;
         request.StartedAtUtc = now;
@@ -93,6 +103,11 @@ public class TrackingService : ITrackingService
         if (request.CompletionRequestedAtUtc.HasValue)
         {
             throw new ConflictAppException("You've already marked this job complete. Waiting for the requester to confirm.");
+        }
+
+        if (request.RevisionStatus == QuoteRevisionStatus.Pending)
+        {
+            throw new ConflictAppException("Wait for the requester to answer your revised quote.");
         }
 
         var now = DateTime.UtcNow;
@@ -196,6 +211,257 @@ public class TrackingService : ITrackingService
         return Map(request, bid, currentUserId, earnsBonus ? CreditPolicy.FirstJobBonus : null);
     }
 
+    public async Task<JobTrackingDto> ArriveAsync(Guid requestId, Guid currentUserId, ArriveDto body, CancellationToken cancellationToken = default)
+    {
+        var request = await LoadAsync(requestId, cancellationToken);
+        var bid = GetAssignedBid(request);
+
+        if (bid.ProviderId != currentUserId)
+        {
+            throw new ForbiddenAppException("Only the assigned provider can check in on arrival.");
+        }
+
+        EnsureNotCancelled(request);
+
+        if (request.ServiceMode != ServiceMode.Physical || request.ArrivalCode is null)
+        {
+            throw new ConflictAppException("This job doesn't need an arrival check-in.");
+        }
+
+        if (request.ArrivedAtUtc.HasValue)
+        {
+            throw new ConflictAppException("You've already checked in for this job.");
+        }
+
+        if (request.Status != ServiceRequestStatus.Assigned)
+        {
+            throw new ConflictAppException($"You can't check in now: the job is {request.Status}.");
+        }
+
+        if (!string.Equals((body.Code ?? string.Empty).Trim(), request.ArrivalCode, StringComparison.Ordinal))
+        {
+            throw new AppException("That code doesn't match. Ask the requester for the 4-digit code on their Job Tracking screen.");
+        }
+
+        var now = DateTime.UtcNow;
+        request.ArrivedAtUtc = now;
+
+        StageActivity(bid.ProviderId, "Arrived on site", $"You checked in at \"{request.Title}\".", now);
+        StageActivity(request.RequesterId, "Provider arrived",
+            $"{ProviderName(bid)} arrived for \"{request.Title}\".", now);
+
+        await _serviceRequestRepository.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Provider {ProviderId} arrived for request {RequestId}.", bid.ProviderId, request.Id);
+        return Map(request, bid, currentUserId);
+    }
+
+    public async Task<JobTrackingDto> ReviseQuoteAsync(Guid requestId, Guid currentUserId, ReviseQuoteDto body, CancellationToken cancellationToken = default)
+    {
+        var request = await LoadAsync(requestId, cancellationToken);
+        var bid = GetAssignedBid(request);
+
+        if (bid.ProviderId != currentUserId)
+        {
+            throw new ForbiddenAppException("Only the assigned provider can revise the quote.");
+        }
+
+        EnsureNotCancelled(request);
+
+        if (request.Status is not (ServiceRequestStatus.Assigned or ServiceRequestStatus.InProgress)
+            || request.CompletionRequestedAtUtc.HasValue)
+        {
+            throw new ConflictAppException("The quote can only be revised before the work is marked complete.");
+        }
+
+        if (NeedsArrival(request))
+        {
+            throw new ConflictAppException("Check in with the arrival code first, then revise the quote after inspecting the job.");
+        }
+
+        if (request.RevisionStatus is not null)
+        {
+            throw new ConflictAppException("You've already sent a revised quote for this job (one per job).");
+        }
+
+        var reason = (body.Reason ?? string.Empty).Trim();
+        if (reason.Length == 0)
+        {
+            throw new AppException("Explain what you found so the requester understands the new price.");
+        }
+
+        if (reason.Length > 300)
+        {
+            throw new AppException("Keep the reason under 300 characters.");
+        }
+
+        if (body.NewAmount <= 0 || body.NewAmount > CreditPolicy.MaxRevisedCreditAmount)
+        {
+            throw new AppException($"Enter a new amount between 1 and {CreditPolicy.MaxRevisedCreditAmount:0} credits.");
+        }
+
+        if (body.NewAmount == bid.CreditAmount)
+        {
+            throw new AppException("The new amount is the same as the agreed one.");
+        }
+
+        if (body.NewAmount < bid.VisitCharge)
+        {
+            throw new AppException("The new amount can't be less than your visit charge.");
+        }
+
+        var now = DateTime.UtcNow;
+        request.OriginalCreditAmount = bid.CreditAmount;
+        request.RevisedCreditAmount = body.NewAmount;
+        request.RevisionReason = reason;
+        request.RevisionStatus = QuoteRevisionStatus.Pending;
+        request.RevisionRequestedAtUtc = now;
+
+        StageActivity(bid.ProviderId, "Quote revised",
+            $"You proposed {body.NewAmount:0.##} credits (was {bid.CreditAmount:0.##}) for \"{request.Title}\".", now);
+        StageActivity(request.RequesterId, "Revised quote received",
+            $"{ProviderName(bid)} proposed {body.NewAmount:0.##} credits (was {bid.CreditAmount:0.##}) for \"{request.Title}\". Reason: {reason}", now);
+
+        await _serviceRequestRepository.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Provider {ProviderId} revised request {RequestId} from {Old} to {New}.",
+            bid.ProviderId, request.Id, bid.CreditAmount, body.NewAmount);
+        return Map(request, bid, currentUserId);
+    }
+
+    public async Task<JobTrackingDto> RespondToRevisionAsync(Guid requestId, Guid currentUserId, bool accept, CancellationToken cancellationToken = default)
+    {
+        var request = await LoadAsync(requestId, cancellationToken);
+        var bid = GetAssignedBid(request);
+
+        if (request.RequesterId != currentUserId)
+        {
+            throw new ForbiddenAppException("Only the person who posted this request can answer the revised quote.");
+        }
+
+        EnsureNotCancelled(request);
+
+        if (request.RevisionStatus != QuoteRevisionStatus.Pending || request.RevisedCreditAmount is null)
+        {
+            throw new ConflictAppException("There's no revised quote waiting for an answer.");
+        }
+
+        var requesterWallet = await _walletRepository.GetTrackedByUserIdAsync(request.RequesterId, cancellationToken)
+            ?? throw new NotFoundAppException("We couldn't find your credit wallet.");
+
+        var now = DateTime.UtcNow;
+        var oldAmount = bid.CreditAmount;
+        var newAmount = request.RevisedCreditAmount.Value;
+        request.RevisionRespondedAtUtc = now;
+
+        if (accept)
+        {
+            var difference = newAmount - oldAmount;
+            if (difference > 0)
+            {
+                if (requesterWallet.Balance < difference)
+                {
+                    throw new ConflictAppException(
+                        $"You need {difference:0.##} more credits to accept this quote, but your balance is {requesterWallet.Balance:0.##}.");
+                }
+
+                requesterWallet.Balance -= difference;
+                _walletRepository.AddTransaction(new CreditTransaction
+                {
+                    WalletId = requesterWallet.Id,
+                    Type = CreditTransactionType.Spend,
+                    Amount = difference,
+                    RelatedServiceRequestId = request.Id,
+                    Description = $"Extra held for revised quote on \"{request.Title}\"",
+                    TimestampUtc = now
+                });
+            }
+            else
+            {
+                requesterWallet.Balance += -difference;
+                _walletRepository.AddTransaction(new CreditTransaction
+                {
+                    WalletId = requesterWallet.Id,
+                    Type = CreditTransactionType.Refund,
+                    Amount = -difference,
+                    RelatedServiceRequestId = request.Id,
+                    Description = $"Lower revised quote on \"{request.Title}\"",
+                    TimestampUtc = now
+                });
+            }
+
+            bid.CreditAmount = newAmount;
+            request.RevisionStatus = QuoteRevisionStatus.Accepted;
+
+            StageActivity(request.RequesterId, "Revised quote accepted",
+                $"You accepted {newAmount:0.##} credits for \"{request.Title}\".", now);
+            StageActivity(bid.ProviderId, "Revised quote accepted",
+                $"{request.Requester?.FullName ?? "The requester"} accepted {newAmount:0.##} credits for \"{request.Title}\".", now);
+        }
+        else
+        {
+            // Rejecting ends the job. The provider keeps the visit charge if
+            // they checked in on site; everything else goes back to the requester.
+            var visitPay = request.ArrivedAtUtc.HasValue ? Math.Min(bid.VisitCharge, oldAmount) : 0m;
+            var refund = oldAmount - visitPay;
+
+            request.RevisionStatus = QuoteRevisionStatus.Rejected;
+            request.Status = ServiceRequestStatus.Cancelled;
+            request.CancelledAtUtc = now;
+            request.CancelledByUserId = request.RequesterId;
+            request.CancellationReason = "Revised quote rejected";
+            bid.Status = BidStatus.Rejected;
+
+            if (refund > 0)
+            {
+                requesterWallet.Balance += refund;
+                _walletRepository.AddTransaction(new CreditTransaction
+                {
+                    WalletId = requesterWallet.Id,
+                    Type = CreditTransactionType.Refund,
+                    Amount = refund,
+                    RelatedServiceRequestId = request.Id,
+                    Description = $"Refund for \"{request.Title}\" (revised quote rejected)",
+                    TimestampUtc = now
+                });
+            }
+
+            if (visitPay > 0)
+            {
+                var providerWallet = await _walletRepository.GetTrackedByUserIdAsync(bid.ProviderId, cancellationToken)
+                    ?? throw new NotFoundAppException("We couldn't find the provider's credit wallet.");
+
+                providerWallet.Balance += visitPay;
+                _walletRepository.AddTransaction(new CreditTransaction
+                {
+                    WalletId = providerWallet.Id,
+                    Type = CreditTransactionType.Earn,
+                    Amount = visitPay,
+                    RelatedServiceRequestId = request.Id,
+                    Description = $"Visit charge for \"{request.Title}\"",
+                    TimestampUtc = now
+                });
+            }
+
+            StageActivity(request.RequesterId, "Revised quote rejected",
+                $"You rejected the revised quote for \"{request.Title}\". {refund:0.##} credits returned"
+                + (visitPay > 0 ? $", {visitPay:0.##} paid as the visit charge." : "."), now);
+            StageActivity(bid.ProviderId, "Revised quote rejected",
+                $"Your revised quote for \"{request.Title}\" was rejected, so the job is closed."
+                + (visitPay > 0 ? $" You received the {visitPay:0.##}-credit visit charge." : string.Empty), now);
+        }
+
+        await _serviceRequestRepository.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation("Requester {RequesterId} {Answer} the revised quote on request {RequestId}.",
+            currentUserId, accept ? "accepted" : "rejected", request.Id);
+        return Map(request, bid, currentUserId);
+    }
+
+    /// <summary>Physical job with an arrival code that the provider hasn't entered yet.</summary>
+    private static bool NeedsArrival(ServiceRequest request) =>
+        request.ServiceMode == ServiceMode.Physical && request.ArrivalCode is not null && !request.ArrivedAtUtc.HasValue;
+
     // ---------- helpers ----------
 
     private async Task<ServiceRequest> LoadAsync(Guid requestId, CancellationToken cancellationToken)
@@ -257,12 +523,14 @@ public class TrackingService : ITrackingService
         var isRequester = request.RequesterId == currentUserId;
         var isProvider = bid.ProviderId == currentUserId;
         var awaiting = request.Status == ServiceRequestStatus.InProgress && request.CompletionRequestedAtUtc.HasValue;
+        var revisionPending = request.RevisionStatus == QuoteRevisionStatus.Pending;
 
         return new JobTrackingDto
         {
             RequestId = request.Id,
             Title = request.Title,
             Area = request.Location?.AreaName ?? string.Empty,
+            ProviderId = bid.ProviderId,
             Counterparty = isRequester ? ProviderName(bid) : request.Requester?.FullName ?? "Requester",
             Credits = bid.CreditAmount,
             Status = request.Status.ToString(),
@@ -272,8 +540,27 @@ public class TrackingService : ITrackingService
             StartedAtUtc = request.StartedAtUtc,
             CompletionRequestedAtUtc = request.CompletionRequestedAtUtc,
             CompletedAtUtc = request.CompletedAtUtc,
-            CanStart = isProvider && request.Status == ServiceRequestStatus.Assigned,
-            CanMarkComplete = isProvider && request.Status == ServiceRequestStatus.InProgress && !awaiting,
+            CanStart = isProvider && request.Status == ServiceRequestStatus.Assigned && !NeedsArrival(request) && !revisionPending,
+            CanMarkComplete = isProvider && request.Status == ServiceRequestStatus.InProgress && !awaiting && !revisionPending,
+            ServiceMode = request.ServiceMode.ToString(),
+            VisitCharge = bid.VisitCharge,
+            ArrivalCode = isRequester ? request.ArrivalCode : null,
+            RequiresArrival = request.ServiceMode == ServiceMode.Physical && request.ArrivalCode is not null,
+            ArrivedAtUtc = request.ArrivedAtUtc,
+            CanArrive = isProvider && request.Status == ServiceRequestStatus.Assigned && NeedsArrival(request),
+            CanReviseQuote = isProvider && !awaiting && request.RevisionStatus is null && !NeedsArrival(request)
+                             && (request.Status == ServiceRequestStatus.Assigned || request.Status == ServiceRequestStatus.InProgress),
+            CanRespondToRevision = isRequester && revisionPending && request.Status != ServiceRequestStatus.Cancelled,
+            Revision = request.RevisionStatus is null || request.RevisedCreditAmount is null
+                ? null
+                : new QuoteRevisionDto
+                {
+                    OriginalCredits = request.OriginalCreditAmount ?? bid.CreditAmount,
+                    RevisedCredits = request.RevisedCreditAmount.Value,
+                    Reason = request.RevisionReason ?? string.Empty,
+                    Status = request.RevisionStatus.Value.ToString(),
+                    RequestedAtUtc = request.RevisionRequestedAtUtc ?? DateTime.UtcNow
+                },
             CanConfirm = isRequester && awaiting,
             // Requester may cancel before work starts; the provider may back
             // out until they've marked the work done. Once work has started the

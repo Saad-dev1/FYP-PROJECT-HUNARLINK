@@ -1,8 +1,17 @@
 import type { ReactElement } from "react";
 import {
+  IconBolt,
   IconBook,
+  IconCar,
+  IconDroplet,
+  IconHammer,
   IconLaptop,
   IconPen,
+  IconPot,
+  IconRoller,
+  IconScissors,
+  IconShirt,
+  IconSnowflake,
   IconSparkles,
   IconTag,
   IconTruck,
@@ -25,6 +34,15 @@ const CATEGORY_STYLES: Record<string, CategoryStyle> = {
   delivery: { icon: IconTruck, tone: "blue" },
   design: { icon: IconPen, tone: "red" },
   tutoring: { icon: IconBook, tone: "indigo" },
+  plumbing: { icon: IconDroplet, tone: "blue" },
+  electrician: { icon: IconBolt, tone: "gold" },
+  carpentry: { icon: IconHammer, tone: "red" },
+  "ac & appliance repair": { icon: IconSnowflake, tone: "blue" },
+  painting: { icon: IconRoller, tone: "green" },
+  tailoring: { icon: IconShirt, tone: "indigo" },
+  "cooking & catering": { icon: IconPot, tone: "gold" },
+  "beauty & salon": { icon: IconScissors, tone: "red" },
+  "car & bike repair": { icon: IconCar, tone: "neutral" },
 };
 
 const FALLBACK: CategoryStyle = { icon: IconTag, tone: "neutral" };

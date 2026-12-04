@@ -22,6 +22,13 @@ public class ServiceRequestConfiguration : IEntityTypeConfiguration<ServiceReque
 
         builder.Property(r => r.CancellationReason).HasMaxLength(300);
 
+        builder.Property(r => r.ServiceMode).HasConversion<string>().HasMaxLength(20);
+        builder.Property(r => r.ArrivalCode).HasMaxLength(4);
+        builder.Property(r => r.RevisedCreditAmount).HasColumnType("decimal(18,2)");
+        builder.Property(r => r.OriginalCreditAmount).HasColumnType("decimal(18,2)");
+        builder.Property(r => r.RevisionReason).HasMaxLength(300);
+        builder.Property(r => r.RevisionStatus).HasConversion<string>().HasMaxLength(20);
+
         builder.HasOne(r => r.Requester)
             .WithMany(u => u.PostedRequests)
             .HasForeignKey(r => r.RequesterId)

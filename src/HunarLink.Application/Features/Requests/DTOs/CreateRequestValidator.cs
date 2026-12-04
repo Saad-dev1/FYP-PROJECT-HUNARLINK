@@ -24,5 +24,8 @@ public class CreateRequestValidator : AbstractValidator<CreateRequestDto>
 
         RuleFor(x => x.CreditBudget)
             .GreaterThan(0).WithMessage("Set a credit budget greater than zero.");
+
+        RuleFor(x => x.ServiceMode)
+            .Must(m => m is "Physical" or "Digital").WithMessage("Choose whether this is a physical or a digital service.");
     }
 }

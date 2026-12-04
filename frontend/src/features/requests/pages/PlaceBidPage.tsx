@@ -26,6 +26,7 @@ export function PlaceBidPage() {
 
   const [amount, setAmount] = useState("");
   const [message, setMessage] = useState("");
+  const [visitCharge, setVisitCharge] = useState("");
   const [amountError, setAmountError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -55,11 +56,20 @@ export function PlaceBidPage() {
       setAmountError("Enter a bid greater than zero credits.");
       return;
     }
+    const visit = context?.serviceMode === "Physical" && visitCharge.trim() ? Number(visitCharge) : 0;
+    if (Number.isNaN(visit) || visit < 0 || visit > 30) {
+      setAmountError("The visit charge must be between 0 and 30 credits.");
+      return;
+    }
+    if (visit > value) {
+      setAmountError("The visit charge is part of your bid, so it can't be more than the bid.");
+      return;
+    }
     setAmountError(null);
 
     setIsSubmitting(true);
     try {
-      await placeBid(id, { creditAmount: value, message: message.trim() || null });
+      await placeBid(id, { creditAmount: value, message: message.trim() || null, visitCharge: visit });
       // Straight to the request's detail page — now that they've bid, they can
       // see the full bid list and follow whether theirs gets assigned.
       navigate(`/requests/${id}`);
@@ -153,6 +163,39 @@ export function PlaceBidPage() {
               />
               <p className={styles.helpText}>{currentBidsHint}</p>
               {amountError && <p className={styles.errorText}>{amountError}</p>}
+            </div>
+
+            {context.serviceMode === "Physical" && (
+              <div className={styles.field}>
+                <label className={styles.label} htmlFor="bid-visit">
+                  Visit charge (credits) <span className={styles.optional}>(part of your bid, max 30)</span>
+                </label>
+                <input
+                  id="bid-visit"
+                  className={styles.amountInput}
+                  type="number"
+                  min={0}
+                  max={30}
+                  step={1}
+                  inputMode="numeric"
+                  value={visitCharge}
+                  onChange={(e) => setVisitCharge(e.target.value)}
+                  placeholder="10"
+                />
+                <p className={styles.helpText}>
+                  You keep this if you arrive and the job doesn't go ahead (for example the requester rejects a
+                  revised quote after you inspect it). It covers your travel.
+                </p>
+              </div>
+            )}
+
+            <div className={styles.field}>
+              <label className={styles.label} htmlFor="bid-chat">
+                Questions before bidding?
+              </label>
+              <Link to={`/messages/${id}/me`} className={styles.linkButton} id="bid-chat">
+                Message the requester (ask for photos or details)
+              </Link>
             </div>
 
             <div className={styles.field}>

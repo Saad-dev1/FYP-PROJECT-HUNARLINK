@@ -17,12 +17,13 @@ import {
   IconSearch,
   IconShield,
   IconUser,
+  IconMail,
   IconWallet,
 } from "./icons";
 import styles from "./AppShell.module.css";
 
 /** Which sidebar item is highlighted. Matches the labels below. */
-export type NavKey = "Dashboard" | "Explore" | "Post request" | "My jobs" | "Profile" | "Wallet";
+export type NavKey = "Dashboard" | "Explore" | "Post request" | "My jobs" | "Profile" | "Wallet" | "Messages";
 
 interface AppShellProps {
   active: NavKey;
@@ -90,6 +91,7 @@ export function AppShell({ active, title, subtitle, creditBalance, children }: A
     { label: "Explore", icon: <IconCompass />, to: "/explore" },
     { label: "Post request", icon: <IconPlus />, to: "/requests/new" },
     { label: "My jobs", icon: <IconBriefcase />, to: "/jobs" },
+    { label: "Messages", icon: <IconMail />, to: "/messages" },
     { label: "Profile", icon: <IconUser />, to: "/profile" },
     { label: "Wallet", icon: <IconWallet />, to: "/wallet" },
     { label: "Notifications", icon: <IconBell /> },

@@ -13,6 +13,7 @@ import { ProviderProfilePage } from "../features/providers/pages/ProviderProfile
 import { MyJobsPage } from "../features/jobs/pages/MyJobsPage";
 import { ProfilePage } from "../features/profile/pages/ProfilePage";
 import { WalletPage } from "../features/wallet/pages/WalletPage";
+import { ChatPage } from "../features/chat/pages/ChatPage";
 import { RatePage } from "../features/ratings/pages/RatePage";
 import { JobTrackingPage } from "../features/jobs/pages/JobTrackingPage";
 import { PlaceholderDashboard } from "../pages/PlaceholderDashboard";
@@ -104,6 +105,24 @@ export function AppRoutes() {
         element={
           <ProtectedRoute>
             <ProfilePage />
+          </ProtectedRoute>
+        }
+      />
+
+      {/* Messages: requester-provider chat about a request. */}
+      <Route
+        path="/messages"
+        element={
+          <ProtectedRoute>
+            <ChatPage />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/messages/:requestId/:providerId"
+        element={
+          <ProtectedRoute>
+            <ChatPage />
           </ProtectedRoute>
         }
       />

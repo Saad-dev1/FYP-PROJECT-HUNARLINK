@@ -1,3 +1,5 @@
+export type ServiceMode = "Physical" | "Digital";
+
 /** Mirrors HunarLink.Application.Features.Requests.DTOs.CategoryOptionDto */
 export interface CategoryOption {
   id: string;
@@ -24,6 +26,8 @@ export interface CreateRequestInput {
   title: string;
   description: string;
   creditBudget: number;
+  /** "Physical" (on site) or "Digital" (remote). */
+  serviceMode: ServiceMode;
 }
 
 /** Mirrors HunarLink.Application.Features.Requests.DTOs.CreatedRequestDto */
@@ -46,6 +50,8 @@ export interface BidSummary {
   providerName: string;
   creditAmount: number;
   message: string | null;
+  /** Part of the bid kept by the provider if they arrive and the job does not go ahead. */
+  visitCharge: number;
   status: BidStatus;
   providerRating: number | null;
   providerRatingCount: number;
@@ -58,6 +64,8 @@ export interface BidSummary {
 export interface PlaceBidInput {
   creditAmount: number;
   message?: string | null;
+  /** Physical jobs only. */
+  visitCharge?: number;
 }
 
 /** Mirrors HunarLink.Application.Features.Requests.DTOs.PlacedBidDto */
@@ -82,6 +90,8 @@ export interface BidContext {
   category: string;
   area: string;
   creditBudget: number;
+  /** "Physical" (on site) or "Digital" (remote). */
+  serviceMode: ServiceMode;
   status: RequestStatus;
   isOwner: boolean;
   alreadyBid: boolean;
@@ -100,6 +110,10 @@ export interface RequestDetail {
   category: string;
   area: string;
   creditBudget: number;
+  /** Who posted the request. */
+  requesterName: string;
+  /** "Physical" (on site) or "Digital" (remote). */
+  serviceMode: ServiceMode;
   status: RequestStatus;
   assignedBidId: string | null;
   createdAtUtc: string;

@@ -10,4 +10,7 @@ public class PlaceBidDto
     public decimal CreditAmount { get; set; }
 
     public string? Message { get; set; }
+
+    /// <summary>Physical jobs only: part of CreditAmount kept if you arrive and the job does not go ahead. Ignored for digital jobs.</summary>
+    public decimal VisitCharge { get; set; }
 }

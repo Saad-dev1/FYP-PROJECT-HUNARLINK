@@ -16,5 +16,12 @@ public class Bid : BaseEntity
 
     public string? Message { get; set; }
 
+    /// <summary>
+    /// Part of CreditAmount the provider keeps if they arrive (arrival code
+    /// entered) and the job then does not go ahead: a rejected revised quote,
+    /// or either side cancelling after the visit. Zero for digital jobs.
+    /// </summary>
+    public decimal VisitCharge { get; set; }
+
     public BidStatus Status { get; set; } = BidStatus.Submitted;
 }

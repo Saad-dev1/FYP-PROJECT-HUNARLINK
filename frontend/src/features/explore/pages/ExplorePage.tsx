@@ -202,7 +202,13 @@ export function ExplorePage() {
               <article key={request.id} className={`${styles.card} ${styles.requestCard}`}>
                 <CategoryIcon name={request.category} />
                 <div className={styles.requestBody}>
-                  <h3 className={styles.requestTitle}>{request.title}</h3>
+                  <div className={styles.titleRow}>
+                    <h3 className={styles.requestTitle}>{request.title}</h3>
+                    <span className={request.serviceMode === "Digital" ? styles.modeDigital : styles.modePhysical}>
+                      {request.serviceMode === "Digital" ? "Digital · online" : "Physical · on site"}
+                    </span>
+                  </div>
+                  {request.requesterName && <p className={styles.postedBy}>Posted by {request.requesterName}</p>}
                   <p className={styles.requestDesc}>{request.description}</p>
                   <div className={styles.metaRow}>
                     <span className={styles.metaItem}>
@@ -226,9 +232,23 @@ export function ExplorePage() {
                 </div>
                 <div className={styles.requestAside}>
                   <Coin value={request.creditBudget} size="lg" />
-                  <Link to={`/requests/${request.id}/bid`} className={styles.bidButton}>
-                    Place bid
-                    <IconArrowRight width={14} height={14} />
+                  {/* `!= null` on purpose: also treats a missing field (older API) as "no bid yet". */}
+                  {request.myBidAmount != null ? (
+                    <>
+                      <span className={styles.myBid}>You bid {request.myBidAmount}</span>
+                      <Link to={`/requests/${request.id}`} className={styles.viewBidButton}>
+                        View your bid
+                        <IconArrowRight width={14} height={14} />
+                      </Link>
+                    </>
+                  ) : (
+                    <Link to={`/requests/${request.id}/bid`} className={styles.bidButton}>
+                      Place bid
+                      <IconArrowRight width={14} height={14} />
+                    </Link>
+                  )}
+                  <Link to={`/messages/${request.id}/me`} className={styles.askLink}>
+                    Ask a question
                   </Link>
                 </div>
               </article>

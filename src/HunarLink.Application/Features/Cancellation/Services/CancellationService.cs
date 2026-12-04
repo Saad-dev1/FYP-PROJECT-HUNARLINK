@@ -99,8 +99,35 @@ public class CancellationService : ICancellationService
                 throw new NotFoundAppException("We couldn't find the requester's credit wallet.");
             }
 
-            refunded = bid.CreditAmount;
+            // Physical job and the provider already checked in on site: they
+            // keep the visit charge they quoted; the rest goes back.
+            var visitPay = job.ArrivedAtUtc.HasValue ? Math.Min(bid.VisitCharge, bid.CreditAmount) : 0m;
+            refunded = bid.CreditAmount - visitPay;
             wallet.Balance += refunded;
+            if (visitPay > 0)
+            {
+                var providerWallet = await _walletRepository.GetTrackedByUserIdAsync(bid.ProviderId, cancellationToken)
+                    ?? throw new NotFoundAppException("We couldn't find the provider's credit wallet.");
+                providerWallet.Balance += visitPay;
+                _walletRepository.AddTransaction(new CreditTransaction
+                {
+                    WalletId = providerWallet.Id,
+                    Type = CreditTransactionType.Earn,
+                    Amount = visitPay,
+                    RelatedServiceRequestId = job.Id,
+                    Description = $"Visit charge for \"{job.Title}\"",
+                    TimestampUtc = now
+                });
+                StageActivity(bid.ProviderId, "Visit charge paid",
+                    $"You received the {visitPay:0.##}-credit visit charge for \"{job.Title}\".", now);
+            }
+
+            if (job.RevisionStatus == QuoteRevisionStatus.Pending)
+            {
+                job.RevisionStatus = QuoteRevisionStatus.Rejected;
+                job.RevisionRespondedAtUtc = now;
+            }
+
             _walletRepository.AddTransaction(new CreditTransaction
             {
                 WalletId = wallet.Id,

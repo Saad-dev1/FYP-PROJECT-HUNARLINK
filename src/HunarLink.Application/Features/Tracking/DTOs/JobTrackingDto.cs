@@ -10,6 +10,9 @@ public class JobTrackingDto
     public string Title { get; set; } = string.Empty;
     public string Area { get; set; } = string.Empty;
 
+    /// <summary>The assigned provider (used to open the chat).</summary>
+    public Guid ProviderId { get; set; }
+
     /// <summary>Name of the other party: the provider for the requester, the requester for the provider.</summary>
     public string Counterparty { get; set; } = string.Empty;
 
@@ -49,6 +52,57 @@ public class JobTrackingDto
 
     public string? CancellationReason { get; set; }
 
+    /// <summary>"Physical" or "Digital".</summary>
+    public string ServiceMode { get; set; } = "Physical";
+
+    /// <summary>Part of Credits the provider keeps if they arrive and the job does not go ahead.</summary>
+    public decimal VisitCharge { get; set; }
+
+    /// <summary>Requester only: the 4-digit code to give the provider when they arrive. Null for the provider.</summary>
+    public string? ArrivalCode { get; set; }
+
+    /// <summary>True for physical jobs that need the arrival code entered before work starts.</summary>
+    public bool RequiresArrival { get; set; }
+
+    public DateTime? ArrivedAtUtc { get; set; }
+
+    /// <summary>Provider only: physical job, assigned, not yet arrived.</summary>
+    public bool CanArrive { get; set; }
+
+    /// <summary>Provider only: arrived (or digital), not yet marked complete, and no quote revision sent yet.</summary>
+    public bool CanReviseQuote { get; set; }
+
+    /// <summary>Requester only: a revised quote is waiting for an answer.</summary>
+    public bool CanRespondToRevision { get; set; }
+
+    /// <summary>The revised quote, if one was sent.</summary>
+    public QuoteRevisionDto? Revision { get; set; }
+
     /// <summary>Set only on the confirm response when the provider's first job earned the cold-start bonus.</summary>
     public decimal? FirstJobBonusAwarded { get; set; }
+}
+
+/// <summary>A provider's revised quote after inspecting the job.</summary>
+public class QuoteRevisionDto
+{
+    public decimal OriginalCredits { get; set; }
+    public decimal RevisedCredits { get; set; }
+    public string Reason { get; set; } = string.Empty;
+
+    /// <summary>"Pending" | "Accepted" | "Rejected".</summary>
+    public string Status { get; set; } = string.Empty;
+    public DateTime RequestedAtUtc { get; set; }
+}
+
+/// <summary>Body of POST .../arrive.</summary>
+public class ArriveDto
+{
+    public string Code { get; set; } = string.Empty;
+}
+
+/// <summary>Body of POST .../revise-quote.</summary>
+public class ReviseQuoteDto
+{
+    public decimal NewAmount { get; set; }
+    public string Reason { get; set; } = string.Empty;
 }

@@ -4,7 +4,7 @@ import { AppShell } from "../../../components/layout/AppShell";
 import { Button } from "../../../components/ui/Button";
 import { getRequestFormOptions, createRequest } from "../../../api/requestsApi";
 import { extractErrorMessage } from "../../../api/httpClient";
-import type { RequestFormOptions } from "../../../types/requests";
+import type { RequestFormOptions, ServiceMode } from "../../../types/requests";
 import styles from "./PostRequestPage.module.css";
 
 interface FieldErrors {
@@ -25,6 +25,7 @@ export function PostRequestPage() {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [creditBudget, setCreditBudget] = useState("");
+  const [serviceMode, setServiceMode] = useState<ServiceMode>("Physical");
 
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -75,6 +76,7 @@ export function PostRequestPage() {
         title: title.trim(),
         description: description.trim(),
         creditBudget: Number(creditBudget),
+        serviceMode,
       });
       // Straight to the request's own detail/bids screen — it opens with
       // "no bids yet", the natural next step after publishing.
@@ -143,6 +145,26 @@ export function PostRequestPage() {
               </select>
               {fieldErrors.locationId && <p className={styles.errorText}>{fieldErrors.locationId}</p>}
             </div>
+          </div>
+
+          <div className={styles.field}>
+            <label className={styles.label} htmlFor="post-mode">
+              Service type
+            </label>
+            <select
+              id="post-mode"
+              className={styles.select}
+              value={serviceMode}
+              onChange={(e) => setServiceMode(e.target.value as ServiceMode)}
+            >
+              <option value="Physical">Physical: provider comes to your area (plumbing, electrical, repairs)</option>
+              <option value="Digital">Digital: done online or remotely (design, tutoring, IT help)</option>
+            </select>
+            <p className={styles.hintText}>
+              {serviceMode === "Physical"
+                ? "Providers may include a small visit charge, and you'll get an arrival code to confirm their visit."
+                : "No visit needed, so no visit charge or arrival code."}
+            </p>
           </div>
 
           <div className={styles.field}>

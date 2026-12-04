@@ -20,4 +20,13 @@ public interface ITrackingService
 
     /// <summary>Requester: InProgress to Completed, and the provider is credited (Earn) in the same transaction.</summary>
     Task<JobTrackingDto> ConfirmCompletionAsync(Guid requestId, Guid currentUserId, CancellationToken cancellationToken = default);
+
+    /// <summary>Provider: enters the requester's 4-digit code on arrival (physical jobs).</summary>
+    Task<JobTrackingDto> ArriveAsync(Guid requestId, Guid currentUserId, ArriveDto body, CancellationToken cancellationToken = default);
+
+    /// <summary>Provider: proposes a new amount after inspecting the job (once per job).</summary>
+    Task<JobTrackingDto> ReviseQuoteAsync(Guid requestId, Guid currentUserId, ReviseQuoteDto body, CancellationToken cancellationToken = default);
+
+    /// <summary>Requester: accepts (tops up or refunds the difference) or rejects (job cancelled, visit charge paid) the revised quote.</summary>
+    Task<JobTrackingDto> RespondToRevisionAsync(Guid requestId, Guid currentUserId, bool accept, CancellationToken cancellationToken = default);
 }

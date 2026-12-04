@@ -76,7 +76,8 @@ public class RequestService : IRequestService
             Title = request.Title.Trim(),
             Description = request.Description.Trim(),
             CreditBudget = request.CreditBudget,
-            Status = ServiceRequestStatus.Open
+            Status = ServiceRequestStatus.Open,
+            ServiceMode = request.ServiceMode == "Digital" ? ServiceMode.Digital : ServiceMode.Physical
         };
 
         // Staged on the same context, then committed together by AddAsync's save.
@@ -171,6 +172,10 @@ public class RequestService : IRequestService
         request.Status = ServiceRequestStatus.Assigned;
         request.AssignedBidId = winningBid.Id;
         request.AssignedAtUtc = now;
+        // Physical jobs: a 4-digit code the requester shows the provider on arrival (proves the visit).
+        request.ArrivalCode = request.ServiceMode == ServiceMode.Physical
+            ? System.Security.Cryptography.RandomNumberGenerator.GetInt32(1000, 10000).ToString()
+            : null;
         winningBid.Status = BidStatus.Accepted;
         foreach (var other in request.Bids.Where(b => b.Id != winningBid.Id && b.Status == BidStatus.Submitted))
         {
@@ -251,6 +256,7 @@ public class RequestService : IRequestService
             Category = request.Category?.Name ?? string.Empty,
             Area = request.Location?.AreaName ?? string.Empty,
             CreditBudget = request.CreditBudget,
+            ServiceMode = request.ServiceMode.ToString(),
             Status = request.Status.ToString(),
             IsOwner = isOwner,
             AlreadyBid = alreadyBid,
@@ -309,6 +315,7 @@ public class RequestService : IRequestService
             ProviderId = providerId,
             CreditAmount = request.CreditAmount,
             Message = trimmedMessage,
+            VisitCharge = serviceRequest.ServiceMode == ServiceMode.Physical ? request.VisitCharge : 0m,
             Status = BidStatus.Submitted
         };
 
@@ -366,6 +373,7 @@ public class RequestService : IRequestService
                     ProviderName = b.Provider?.FullName ?? "Provider",
                     CreditAmount = b.CreditAmount,
                     Message = b.Message,
+                    VisitCharge = b.VisitCharge,
                     Status = b.Status.ToString(),
                     ProviderRating = hasRating ? Math.Round(summary.Average, 1) : null,
                     ProviderRatingCount = hasRating ? summary.Count : 0,
@@ -384,6 +392,8 @@ public class RequestService : IRequestService
             Category = request.Category?.Name ?? string.Empty,
             Area = request.Location?.AreaName ?? string.Empty,
             CreditBudget = request.CreditBudget,
+            RequesterName = request.Requester?.FullName ?? string.Empty,
+            ServiceMode = request.ServiceMode.ToString(),
             Status = request.Status.ToString(),
             AssignedBidId = request.AssignedBidId,
             CreatedAtUtc = request.CreatedAtUtc,

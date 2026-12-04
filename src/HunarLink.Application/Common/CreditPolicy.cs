@@ -28,4 +28,10 @@ public static class CreditPolicy
 
     /// <summary>Largest single transfer between members. Keeps a stolen session or a mistake from draining a wallet in one go.</summary>
     public const decimal MaxTransferAmount = 500m;
+
+    /// <summary>Most a provider may ask as a visit charge on a physical job (kept if they arrive and the job does not go ahead).</summary>
+    public const decimal MaxVisitCharge = 30m;
+
+    /// <summary>Upper bound on a revised quote after inspecting a job on site.</summary>
+    public const decimal MaxRevisedCreditAmount = 2000m;
 }

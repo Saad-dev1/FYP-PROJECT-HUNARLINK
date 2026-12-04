@@ -72,6 +72,7 @@ public class ServiceRequestRepository : IServiceRequestRepository
         var query = _dbContext.ServiceRequests
             .AsNoTracking()
             .Include(r => r.Category)
+            .Include(r => r.Requester)
             .Include(r => r.Location)
             .Include(r => r.Bids)
             .Where(r => r.Status == ServiceRequestStatus.Open && r.RequesterId != excludeRequesterId);
@@ -114,6 +115,7 @@ public class ServiceRequestRepository : IServiceRequestRepository
     {
         return await _dbContext.ServiceRequests
             .AsNoTracking()
+            .Include(r => r.Requester)
             .Include(r => r.Category)
             .Include(r => r.Location)
             .Include(r => r.Bids)

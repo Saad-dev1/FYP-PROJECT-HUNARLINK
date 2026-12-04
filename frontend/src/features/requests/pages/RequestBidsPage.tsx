@@ -117,6 +117,7 @@ export function RequestBidsPage() {
   }
 
   const hasBids = (detail?.bids.length ?? 0) > 0;
+  const myBid = detail?.bids.find((b) => b.providerId === user?.id) ?? null;
   const request = statusPill(detail?.status ?? "Open", hasBids);
 
   async function handleCancelRequest() {
@@ -138,7 +139,11 @@ export function RequestBidsPage() {
     <AppShell
       active="My jobs"
       title={detail?.title ?? "Request detail"}
-      subtitle="Compare bids and assign one provider. Other bids close automatically."
+      subtitle={
+        detail && !detail.isOwner
+          ? `Posted by ${detail.requesterName || "another member"}. You're viewing it as a provider who bid.`
+          : "Your request: compare bids and assign one provider. Other bids close automatically."
+      }
     >
       {isLoading && <div className={`${styles.card} ${styles.skeleton}`} style={{ height: 280 }} aria-hidden="true" />}
 
@@ -171,6 +176,16 @@ export function RequestBidsPage() {
               </div>
             )}
 
+            {!detail.isOwner && myBid && (
+              <div className={styles.viewerNote} role="note">
+                <strong>This is {detail.requesterName || "another member"}'s request.</strong> You bid {myBid.creditAmount}{" "}
+                credits, shown below as "Your bid". It's one bid per request, so there's no Place bid button here.{" "}
+                {detail.status === "Open"
+                  ? `${detail.requesterName.split(" ")[0] || "The requester"} decides which bid to assign.`
+                  : ""}
+              </div>
+            )}
+
             {!hasBids && (
               <div className={styles.emptyCard}>
                 <p className={styles.emptyTitle}>No bids yet.</p>
@@ -198,7 +213,10 @@ export function RequestBidsPage() {
                     <div className={styles.providerBlock}>
                       <span className={styles.avatar}>{initials(bid.providerName)}</span>
                       <div>
-                        <h3 className={styles.providerName}>{bid.providerName}</h3>
+                        <h3 className={styles.providerName}>
+                          {bid.providerName}
+                          {bid.providerId === user?.id && <span className={styles.youTag}>Your bid</span>}
+                        </h3>
                         <p className={styles.reputation}>
                           <IconStar width={13} height={13} className={styles.star} />
                           {reputationLine(bid)}
@@ -212,11 +230,25 @@ export function RequestBidsPage() {
                   </div>
 
                   {bid.message && <p className={styles.bidMessage}>“{bid.message}”</p>}
+                  {bid.visitCharge > 0 && (
+                    <p className={styles.bidMessage}>
+                      Includes a {bid.visitCharge}-credit visit charge, kept by the provider only if they arrive and
+                      the job doesn't go ahead.
+                    </p>
+                  )}
 
                   <div className={styles.bidActions}>
                     <Link to={`/providers/${bid.providerId}`} className={styles.viewProfileLink}>
                       View profile
                     </Link>
+                    {(detail.isOwner || bid.providerId === user?.id) && (
+                      <Link
+                        to={`/messages/${detail.id}/${bid.providerId}`}
+                        className={styles.viewProfileLink}
+                      >
+                        {detail.isOwner ? `Message ${bid.providerName.split(" ")[0]}` : "Message requester"}
+                      </Link>
+                    )}
                   </div>
 
                   {detail.canAssign && bid.status === "Submitted" && (
@@ -278,6 +310,10 @@ export function RequestBidsPage() {
               <div className={styles.detailRow}>
                 <span className={styles.detailLabel}>Area</span>
                 <span className={styles.detailValue}>{detail.area}</span>
+              </div>
+              <div className={styles.detailRow}>
+                <span className={styles.detailLabel}>Service type</span>
+                <span className={styles.detailValue}>{detail.serviceMode === "Digital" ? "Digital (remote)" : "Physical (on site)"}</span>
               </div>
               <div className={styles.detailRow}>
                 <span className={styles.detailLabel}>Posted</span>

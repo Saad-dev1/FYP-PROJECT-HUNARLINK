@@ -22,4 +22,7 @@ public class CreateRequestDto
     /// escrow banner.
     /// </summary>
     public decimal CreditBudget { get; set; }
+
+    /// <summary>"Physical" (on site at the chosen area) or "Digital" (done remotely).</summary>
+    public string ServiceMode { get; set; } = "Physical";
 }

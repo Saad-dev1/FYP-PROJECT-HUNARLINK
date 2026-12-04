@@ -171,6 +171,22 @@ npm run dev
 | Member  | bilal@example.com       | Has Home Repair skills, so can bid |
 | Admin   | admin@hunarlink.app     | |
 
+**Presentation demo data:** `scripts/reset-demo-data.sql` wipes every member
+account and its data (keeps admin, categories, areas) and builds a two-person
+story: **Saad Ali** (`saad@gmail.com`) and **Ansar Hussain**
+(`ansar@gmail.com`), both `Passw0rd!`, each requesting and providing. It sets
+up one job of every state for a live demo (awaiting confirmation, assigned,
+open with a bid, open without bids, cancelled + refund, a rating left to give)
+and checks wallet balances against the ledger before committing. Re-run it to
+restore the demo after a presentation:
+`sqlcmd -S "(localdb)\MSSQLLocalDB" -d "Hunar-Link" -E -b -f 65001 -i scripts\reset-demo-data.sql`.
+Restart the API afterwards if LocalDB had been stopped (a running API keeps
+LocalDB's old pipe address and fails every DB call with a 500). If Claude
+runs sqlcmd from its own sandboxed shell, the LocalDB process it starts can
+block the user's Visual Studio/terminal from starting LocalDB ("SQL Server
+process failed to start"); run `sqllocaldb stop MSSQLLocalDB` from that shell
+when done, or have the user run the script from their own terminal.
+
 ## Current status
 
 **Done:** solution structure (all 5 projects + test project), full Domain
@@ -386,6 +402,31 @@ Also done, full-stack (API + React):
   client-side CSV export, a 30-day trend, and the top-bar credit chip links to
   it. `CreditMath` holds the shared signed-amount/trend helpers.
   Not built from the wireframe: "Request credits" (no such flow in scope).
+
+Also done, full-stack (API + React): **service type, on-site visits and chat**.
+- `ServiceRequest.ServiceMode` (`Physical`/`Digital`), chosen on Post Request
+  and shown on Explore/request detail.
+- Visit charge: `Bid.VisitCharge` is part of the bid (max
+  `CreditPolicy.MaxVisitCharge`, physical jobs only). Assigning a physical job
+  sets a 4-digit `ArrivalCode` shown to the requester; the provider enters it
+  (`POST /api/jobs/{id}/arrive`) before they can start. If the job then doesn't
+  go ahead (either side cancels, or a revised quote is rejected) the provider
+  keeps the visit charge and the rest is refunded.
+- Revised quote: one per job, after arrival (`POST .../revise-quote`); the
+  requester accepts (difference held or refunded) or rejects (job cancelled,
+  visit charge paid) via `.../revise-quote/accept|reject`. Fields live on
+  `ServiceRequest` (`RevisedCreditAmount`, `OriginalCreditAmount`,
+  `RevisionStatus`, ...). Accepting updates the assigned bid's amount.
+- Chat (`Features/Chat`, `/messages`): a conversation is (request, provider);
+  providers can message any request before bidding ("Ask a question" on
+  Explore), requesters can message bidders. Polls every 4 s (no SignalR).
+  Photos: a camera button attaches an image, resized in the browser to a
+  JPEG data URL (max 1280px) and stored in `ChatMessage.ImageDataUrl`
+  (migration `AddChatImage`, also hand-written).
+- Migration `AddVisitQuoteChatAndServiceMode` was written by hand (the API was
+  running, and `dotnet-ef` isn't installed), with the snapshot updated to match.
+  It applies on API startup like the others. No unit tests were added for these
+  three features yet.
 
 **Not started:** Admin panel (with the fraud-detection queue), Hunar Bot,
 Notifications and Settings screens. `/admin` is still the

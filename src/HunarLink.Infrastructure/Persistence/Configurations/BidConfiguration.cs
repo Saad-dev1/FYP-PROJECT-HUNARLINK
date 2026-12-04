@@ -11,6 +11,7 @@ public class BidConfiguration : IEntityTypeConfiguration<Bid>
         builder.ToTable("Bids");
         builder.Property(b => b.CreditAmount).HasColumnType("decimal(18,2)");
         builder.Property(b => b.Message).HasMaxLength(500);
+        builder.Property(b => b.VisitCharge).HasColumnType("decimal(18,2)");
         builder.Property(b => b.Status).HasConversion<string>().HasMaxLength(20);
 
         // SRS UC-5 business rule: "a provider may not bid twice on the same open request".

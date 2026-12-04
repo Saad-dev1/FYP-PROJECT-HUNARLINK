@@ -4,7 +4,16 @@ import { AppShell } from "../../../components/layout/AppShell";
 import { Coin } from "../../../components/ui/Coin";
 import { Button } from "../../../components/ui/Button";
 import { StatusPill, type StatusTone } from "../../../components/ui/StatusPill";
-import { cancelRequest, confirmJobCompletion, getJobTracking, markJobComplete, startJob } from "../../../api/trackingApi";
+import {
+  arriveAtJob,
+  cancelRequest,
+  confirmJobCompletion,
+  getJobTracking,
+  markJobComplete,
+  respondToRevision,
+  reviseQuote,
+  startJob,
+} from "../../../api/trackingApi";
 import { extractErrorMessage } from "../../../api/httpClient";
 import type { JobTracking } from "../../../types/tracking";
 import styles from "./JobTrackingPage.module.css";
@@ -77,6 +86,11 @@ export function JobTrackingPage() {
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
 
+  const [arrivalInput, setArrivalInput] = useState("");
+  const [reviseOpen, setReviseOpen] = useState(false);
+  const [newAmount, setNewAmount] = useState("");
+  const [reviseReason, setReviseReason] = useState("");
+
   const load = useCallback(async () => {
     setIsLoading(true);
     setError(null);
@@ -100,8 +114,10 @@ export function JobTrackingPage() {
     try {
       setJob(await action(id));
       setSuccessMessage(success);
+      return true;
     } catch (err) {
       setActionError(extractErrorMessage(err));
+      return false;
     } finally {
       setIsActing(false);
     }
@@ -146,6 +162,9 @@ export function JobTrackingPage() {
       setIsActing(false);
     }
   }
+
+  // Visit charge the provider kept on a cancelled job (they had checked in on site).
+  const visitKept = job && job.status === "Cancelled" && job.arrivedAtUtc ? Math.min(job.visitCharge, job.credits) : 0;
 
   return (
     <AppShell active="My jobs" title="Job tracking" subtitle="Assigned → In progress → Completed, in sequence only.">
@@ -202,9 +221,153 @@ export function JobTrackingPage() {
                 Cancelled{job.cancelledBy ? (job.cancelledBy === job.viewerRole ? " by you" : ` by the ${job.cancelledBy.toLowerCase()}`) : ""}.
               </strong>
               <p>
-                {job.credits} credits were returned to {job.viewerRole === "Requester" ? "your wallet" : "the requester"}.
+                {visitKept > 0
+                  ? `${job.credits - visitKept} credits were returned to ${job.viewerRole === "Requester" ? "your wallet" : "the requester"} and ${visitKept} paid to the provider as the visit charge.`
+                  : `${job.credits} credits were returned to ${job.viewerRole === "Requester" ? "your wallet" : "the requester"}.`}
                 {job.cancellationReason ? ` Reason: ${job.cancellationReason}` : ""}
               </p>
+            </div>
+          )}
+
+          {/* ---------- on-site visit: arrival code + visit charge ---------- */}
+          {job.requiresArrival && job.status !== "Cancelled" && job.status !== "Completed" && (
+            <div className={styles.visitPanel}>
+              <div className={styles.visitHead}>
+                <strong>On-site visit</strong>
+                <span className={styles.visitMeta}>
+                  {job.visitCharge > 0 ? `Visit charge: ${job.visitCharge} credits (part of the ${job.credits})` : "No visit charge"}
+                </span>
+              </div>
+              {job.arrivedAtUtc ? (
+                <p className={styles.visitText}>✓ Provider checked in {formatStamp(job.arrivedAtUtc)}.</p>
+              ) : job.viewerRole === "Requester" ? (
+                <>
+                  <p className={styles.visitText}>Give this code to {job.counterparty} when they arrive:</p>
+                  <p className={styles.arrivalCode}>{job.arrivalCode}</p>
+                </>
+              ) : (
+                <p className={styles.visitText}>When you reach the location, ask {job.counterparty} for the 4-digit arrival code.</p>
+              )}
+              {job.canArrive && (
+                <div className={styles.inlineForm}>
+                  <input
+                    className={styles.codeInput}
+                    value={arrivalInput}
+                    onChange={(e) => setArrivalInput(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                    placeholder="0000"
+                    inputMode="numeric"
+                    aria-label="Arrival code"
+                  />
+                  <Button
+                    isLoading={isActing}
+                    disabled={arrivalInput.length !== 4}
+                    onClick={() =>
+                      void runAction((rid) => arriveAtJob(rid, arrivalInput), "Arrival confirmed. Inspect the job, then start it or send a revised quote.")
+                    }
+                  >
+                    Confirm arrival
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ---------- revised quote ---------- */}
+          {job.revision && (
+            <div className={styles.visitPanel}>
+              <div className={styles.visitHead}>
+                <strong>Revised quote</strong>
+                <StatusPill tone={job.revision.status === "Pending" ? "warn" : job.revision.status === "Accepted" ? "success" : "danger"}>
+                  {job.revision.status}
+                </StatusPill>
+              </div>
+              <p className={styles.visitText}>
+                {job.revision.originalCredits} → <strong>{job.revision.revisedCredits} credits</strong>. Reason: {job.revision.reason}
+              </p>
+              {job.canRespondToRevision && (
+                <>
+                  <p className={styles.visitText}>
+                    {job.revision.revisedCredits > job.revision.originalCredits
+                      ? `Accepting holds ${job.revision.revisedCredits - job.revision.originalCredits} more credits from your wallet.`
+                      : `Accepting returns ${job.revision.originalCredits - job.revision.revisedCredits} credits to your wallet.`}{" "}
+                    Rejecting closes the job
+                    {job.arrivedAtUtc && job.visitCharge > 0 ? ` and pays the ${job.visitCharge}-credit visit charge.` : "."}
+                  </p>
+                  <div className={styles.inlineForm}>
+                    <Button
+                      isLoading={isActing}
+                      onClick={() => void runAction((rid) => respondToRevision(rid, true), "Revised quote accepted.")}
+                    >
+                      Accept new price
+                    </Button>
+                    <button
+                      type="button"
+                      className={styles.dangerButton}
+                      disabled={isActing}
+                      onClick={() => void runAction((rid) => respondToRevision(rid, false), "Revised quote rejected. The job is closed.")}
+                    >
+                      Reject and close job
+                    </button>
+                  </div>
+                </>
+              )}
+              {job.revision.status === "Pending" && job.viewerRole === "Provider" && (
+                <p className={styles.visitText}>Waiting for {job.counterparty} to accept or reject.</p>
+              )}
+            </div>
+          )}
+
+          {job.canReviseQuote && !reviseOpen && (
+            <button type="button" className={styles.cancelLink} onClick={() => setReviseOpen(true)} disabled={isActing}>
+              Job is bigger or smaller than described? Send a revised quote
+            </button>
+          )}
+          {job.canReviseQuote && reviseOpen && (
+            <div className={`${styles.cancelPanel} ${styles.revisePanel}`}>
+              <p className={styles.cancelText}>
+                Propose a new price after inspecting the job (one revision per job). Currently {job.credits} credits.
+              </p>
+              <label className={styles.cancelLabel}>
+                New amount (credits)
+                <input
+                  className={styles.cancelInput}
+                  type="number"
+                  min={1}
+                  value={newAmount}
+                  onChange={(e) => setNewAmount(e.target.value)}
+                  disabled={isActing}
+                />
+              </label>
+              <label className={styles.cancelLabel}>
+                What did you find?
+                <textarea
+                  className={styles.cancelInput}
+                  value={reviseReason}
+                  onChange={(e) => setReviseReason(e.target.value)}
+                  maxLength={300}
+                  rows={2}
+                  placeholder="The pipe under the sink is cracked and needs replacing, not just a washer."
+                  disabled={isActing}
+                />
+              </label>
+              <div className={styles.cancelButtons}>
+                <Button
+                  isLoading={isActing}
+                  onClick={() =>
+                    void runAction(
+                      (rid) => reviseQuote(rid, Number(newAmount), reviseReason),
+                      "Revised quote sent. Waiting for the requester.",
+                    ).then((ok) => {
+                      if (ok) setReviseOpen(false);
+                    })
+                  }
+                >
+                  Send revised quote
+                </Button>
+                <button type="button" className={styles.cancelLink} onClick={() => setReviseOpen(false)} disabled={isActing}>
+                  Never mind
+                </button>
+              </div>
             </div>
           )}
 
@@ -255,6 +418,12 @@ export function JobTrackingPage() {
               </Link>
             )}
             {job.status === "Completed" && <span className={styles.doneNote}>This job is complete and the credits have been released.</span>}
+            <Link
+              to={job.viewerRole === "Requester" ? `/messages/${job.requestId}/${job.providerId}` : `/messages/${job.requestId}/me`}
+              className={styles.rateLink}
+            >
+              Message {job.counterparty.split(" ")[0]}
+            </Link>
             {job.status === "Assigned" && job.viewerRole === "Requester" && (
               <span className={styles.waitNote}>Waiting for {job.counterparty} to start the job.</span>
             )}

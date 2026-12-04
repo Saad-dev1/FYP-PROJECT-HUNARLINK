@@ -19,6 +19,12 @@ public class RequestDetailDto
 
     public decimal CreditBudget { get; set; }
 
+    /// <summary>Who posted the request.</summary>
+    public string RequesterName { get; set; } = string.Empty;
+
+    /// <summary>"Physical" or "Digital".</summary>
+    public string ServiceMode { get; set; } = "Physical";
+
     /// <summary>"Open" | "Assigned" | "InProgress" | "Completed" | "Cancelled".</summary>
     public string Status { get; set; } = string.Empty;
 
@@ -54,6 +60,9 @@ public class BidSummaryDto
     public decimal CreditAmount { get; set; }
 
     public string? Message { get; set; }
+
+    /// <summary>Part of CreditAmount kept by the provider if they arrive and the job does not go ahead.</summary>
+    public decimal VisitCharge { get; set; }
 
     /// <summary>"Submitted" | "Accepted" | "Rejected" | "Withdrawn".</summary>
     public string Status { get; set; } = string.Empty;

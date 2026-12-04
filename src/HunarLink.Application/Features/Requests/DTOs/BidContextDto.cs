@@ -20,6 +20,9 @@ public class BidContextDto
     /// <summary>The requester's budget — shown so the provider can pitch against it.</summary>
     public decimal CreditBudget { get; set; }
 
+    /// <summary>"Physical" or "Digital".</summary>
+    public string ServiceMode { get; set; } = "Physical";
+
     /// <summary>"Open" | "Assigned" | "InProgress" | "Completed" | "Cancelled".</summary>
     public string Status { get; set; } = string.Empty;
 

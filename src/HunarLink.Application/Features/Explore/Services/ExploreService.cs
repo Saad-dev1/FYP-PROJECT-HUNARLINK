@@ -53,7 +53,10 @@ public class ExploreService : IExploreService
             LocationId = r.LocationId,
             Area = r.Location?.AreaName ?? string.Empty,
             CreditBudget = r.CreditBudget,
+            ServiceMode = r.ServiceMode.ToString(),
             BidCount = r.Bids.Count,
+            RequesterName = r.Requester?.FullName ?? string.Empty,
+            MyBidAmount = r.Bids.FirstOrDefault(b => b.ProviderId == currentUserId)?.CreditAmount,
             CreatedAtUtc = r.CreatedAtUtc
         }).ToList();
     }

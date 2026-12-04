@@ -27,7 +27,8 @@ public class ReferenceDataRepository : IReferenceDataRepository
     {
         return await _dbContext.Locations
             .AsNoTracking()
-            .OrderBy(l => l.AreaName)
+            .OrderBy(l => l.City)
+            .ThenBy(l => l.AreaName)
             .ToListAsync(cancellationToken);
     }
 }

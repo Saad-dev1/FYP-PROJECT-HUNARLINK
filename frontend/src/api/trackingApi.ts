@@ -37,3 +37,23 @@ export async function cancelRequest(requestId: string, reason?: string): Promise
   });
   return response.data.data as CancelResult;
 }
+
+/** Provider: enters the requester's 4-digit arrival code (physical jobs). */
+export async function arriveAtJob(requestId: string, code: string): Promise<JobTracking> {
+  const response = await httpClient.post<ApiResponse<JobTracking>>(`/jobs/${requestId}/arrive`, { code });
+  return response.data.data as JobTracking;
+}
+
+/** Provider: proposes a new amount after inspecting the job (once per job). */
+export async function reviseQuote(requestId: string, newAmount: number, reason: string): Promise<JobTracking> {
+  const response = await httpClient.post<ApiResponse<JobTracking>>(`/jobs/${requestId}/revise-quote`, { newAmount, reason });
+  return response.data.data as JobTracking;
+}
+
+/** Requester: accepts or rejects the revised quote. */
+export async function respondToRevision(requestId: string, accept: boolean): Promise<JobTracking> {
+  const response = await httpClient.post<ApiResponse<JobTracking>>(
+    `/jobs/${requestId}/revise-quote/${accept ? "accept" : "reject"}`,
+  );
+  return response.data.data as JobTracking;
+}

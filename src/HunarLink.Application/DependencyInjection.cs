@@ -1,6 +1,7 @@
 using FluentValidation;
 using HunarLink.Application.Features.Auth.Services;
 using HunarLink.Application.Features.Cancellation.Services;
+using HunarLink.Application.Features.Chat.Services;
 using HunarLink.Application.Features.Dashboard.Services;
 using HunarLink.Application.Features.Explore.Services;
 using HunarLink.Application.Features.Jobs.Services;
@@ -33,6 +34,7 @@ public static class DependencyInjection
         services.AddScoped<IPublicStatsService, PublicStatsService>();
         services.AddScoped<IRatingService, RatingService>();
         services.AddScoped<IWalletService, WalletService>();
+        services.AddScoped<IChatService, ChatService>();
 
         return services;
     }
